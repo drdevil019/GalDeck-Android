@@ -51,13 +51,9 @@ jobs:
 
       - name: Configure local.properties
         run: |
-          cat <<EOF > local.properties
-          POSTHOG_API_KEY=
-          POSTHOG_HOST=
-          REVENUECAT_API_KEY=
-          STEAMGRIDDB_API_KEY=
-          CLOUD_PROJECT_NUMBER=
-          EOF
+          # Keep optional analytics/store keys unset so secrets-gradle-plugin does not
+          # overwrite BuildConfig String fields with empty unquoted tokens.
+          echo "# GalDeck CI local.properties" > local.properties
 
       - name: Run GalDeck & GameFixes unit tests
         run: |
