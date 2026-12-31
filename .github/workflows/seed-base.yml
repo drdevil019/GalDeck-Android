@@ -1,0 +1,32 @@
+name: Seed Clean Base
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Shallow clone GPL-3.0 Android Wine/Steam base with submodules
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/utkarshdalal/GameNative.git /tmp/upstream
+          find /tmp/upstream -name ".git" -exec rm -rf {} +
+          rm -rf /tmp/upstream/.github /tmp/upstream/.gitmodules /tmp/upstream/keystore /tmp/upstream/prod-debug.lineage
+          cp -a /tmp/upstream/. ./
+          rm -rf /tmp/upstream
+          ls -la iq80-leveldb/upstream snappy-java/upstream app/src/main/cpp/extras/adrenotools
+
+      - name: Commit and push clean base to main
+        run: |
+          git config user.name "GalDeck Bot"
+          git config user.email "galdeck-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: import clean GPL-3.0 Android Proton-Wine & Steam base (GameNative)"
+          git push origin main
