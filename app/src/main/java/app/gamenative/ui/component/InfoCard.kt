@@ -2,6 +2,7 @@
 
 package app.gamenative.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,6 +81,7 @@ fun InfoCard(
             .focusRing(interactionSource, shape, width = 2.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, PluviaTheme.colors.borderDefault.copy(alpha = 0.45f)),
         shadowElevation = 2.dp,
     ) {
         Column(

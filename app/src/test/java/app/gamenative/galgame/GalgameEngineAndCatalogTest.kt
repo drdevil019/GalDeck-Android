@@ -96,22 +96,60 @@ class GalgameEngineAndCatalogTest {
         assertEquals(GalgameEngine.LUCA_SYSTEM, GalgameCatalog.findBySteamAppId("2850310")?.engine)
         assertEquals(GalgameEngine.LUCA_SYSTEM, GalgameCatalog.findBySteamAppId("2983250")?.engine)
         assertEquals(GalgameEngine.REALLIVE, GalgameCatalog.findBySteamAppId("316720")?.engine)
+    }
+
+    @Test
+    fun expandedStudioCatalog_coversAllFourteenCohortsAndRegistersKeyedFixes() {
+        val all = GalgameCatalog.allCuratedProfiles()
+        assertEquals(127, all.size)
+        assertEquals(all.size, all.mapNotNull { it.steamAppId }.toSet().size)
+
+        // Verify every studio cohort is populated with verified titles.
+        for (studio in GalgameStudio.entries) {
+            assertTrue(
+                "Studio ${studio.name} should have at least 3 curated Steam titles",
+                GalgameCatalog.profilesByStudio(studio).size >= 3,
+            )
+        }
+
+        // Spot-check signature titles & engine mappings across the newly expanded cohorts.
+        assertEquals(GalgameEngine.KIRIKIRI_Z, GalgameCatalog.findBySteamAppId("976390")?.engine) // 9-nine- Ep1
+        assertEquals(GalgameStudio.PALETTE, GalgameCatalog.findBySteamAppId("2737970")?.studio) // Mashiroiro HD
+        assertEquals(GalgameEngine.ARTEMIS, GalgameCatalog.findBySteamAppId("1604380")?.engine) // Hamidashi Creative
+        assertEquals(GalgameEngine.CATSYSTEM2, GalgameCatalog.findBySteamAppId("345610")?.engine) // Fruit of Grisaia
+        assertEquals(GalgameEngine.BGI_ETHORNELL, GalgameCatalog.findBySteamAppId("658620")?.engine) // Subahibi
+        assertEquals(GalgameEngine.CMVS, GalgameCatalog.findBySteamAppId("539660")?.engine) // ChronoClock
+        assertEquals(GalgameEngine.YU_RIS, GalgameCatalog.findBySteamAppId("407310")?.engine) // NEKO-NIN exHeart
+        assertEquals(GalgameEngine.MAGES_ENGINE, GalgameCatalog.findBySteamAppId("412830")?.engine) // STEINS;GATE
+        assertEquals(GalgameEngine.UNITY_VN, GalgameCatalog.findBySteamAppId("1044620")?.engine) // Aokana
+        assertEquals(GalgameStudio.TYPE_MOON, GalgameCatalog.findBySteamAppId("2396980")?.studio) // Fate/stay night RE
+        assertEquals(GalgameStudio.SAGA_PLANETS, GalgameCatalog.findBySteamAppId("1277940")?.studio) // Kinkoi
+        assertEquals(GalgameStudio.NEKO_WORKS, GalgameCatalog.findBySteamAppId("3655150")?.studio) // NEKOPARA After
 
         val keyedFixes = GalgameCatalog.buildKeyedSteamFixes().associateBy { it.gameId }
-        for (id in expectedIds) {
-            assertTrue("Expected GameFixesRegistry entry for Key AppID $id", keyedFixes.containsKey(id))
+        assertEquals(all.size, keyedFixes.size)
+        for (p in all) {
+            assertTrue("Missing keyed GameFix for ${p.steamAppId}", keyedFixes.containsKey(p.steamAppId))
         }
     }
 
     @Test
-    fun detector_identifiesKrkrZ_Siglus_LucaSystem_RealLive_Artemis_RenPy_andIgnoresNonVn() {
-        val krkrzDir = createTempDirectory(prefix = "galdeck-krkrz").toFile()
-        val siglusDir = createTempDirectory(prefix = "galdeck-siglus").toFile()
-        val lucaDir = createTempDirectory(prefix = "galdeck-luca").toFile()
-        val realLiveDir = createTempDirectory(prefix = "galdeck-reallive").toFile()
-        val artemisDir = createTempDirectory(prefix = "galdeck-artemis").toFile()
-        val renpyDir = createTempDirectory(prefix = "galdeck-renpy").toFile()
-        val nonVnDir = createTempDirectory(prefix = "galdeck-other").toFile()
+    fun detector_identifiesAllMajorVnEngineSignaturesAndIgnoresNonVn() {
+        val dirs = mutableListOf<File>()
+        fun mkDir(prefix: String): File = createTempDirectory(prefix = prefix).toFile().also { dirs.add(it) }
+
+        val krkrzDir = mkDir("galdeck-krkrz")
+        val siglusDir = mkDir("galdeck-siglus")
+        val lucaDir = mkDir("galdeck-luca")
+        val realLiveDir = mkDir("galdeck-reallive")
+        val artemisDir = mkDir("galdeck-artemis")
+        val catSysDir = mkDir("galdeck-cs2")
+        val bgiDir = mkDir("galdeck-bgi")
+        val cmvsDir = mkDir("galdeck-cmvs")
+        val yurisDir = mkDir("galdeck-yuris")
+        val magesDir = mkDir("galdeck-mages")
+        val renpyDir = mkDir("galdeck-renpy")
+        val nonVnDir = mkDir("galdeck-other")
         try {
             File(krkrzDir, "data.xp3").writeText("XP3")
             File(krkrzDir, "plugin").apply { mkdirs() }.let { File(it, "PSBFile.dll").writeText("MZ") }
@@ -128,6 +166,11 @@ class GalgameEngineAndCatalogTest {
             File(realLiveDir, "SEEN.TXT").writeText("SEEN")
 
             File(artemisDir, "root.pfs").writeText("pf8")
+            File(catSysDir, "scene.int").writeText("KIF")
+            File(bgiDir, "BGI.exe").writeText("MZ")
+            File(cmvsDir, "data").apply { mkdirs() }.let { File(it, "pack.cpz").writeText("CPZ") }
+            File(yurisDir, "pac.ypf").writeText("YPF")
+            File(magesDir, "c0data.mpk").writeText("MPK")
             File(renpyDir, "game").apply { mkdirs() }.let { File(it, "archive.rpa").writeText("RPA-3.0") }
             File(nonVnDir, "readme.txt").writeText("hello")
 
@@ -136,18 +179,28 @@ class GalgameEngineAndCatalogTest {
             assertEquals(GalgameEngine.LUCA_SYSTEM, GalgameEngineDetector.detectFromInstallDir(lucaDir.absolutePath))
             assertEquals(GalgameEngine.REALLIVE, GalgameEngineDetector.detectFromInstallDir(realLiveDir.absolutePath))
             assertEquals(GalgameEngine.ARTEMIS, GalgameEngineDetector.detectFromInstallDir(artemisDir.absolutePath))
+            assertEquals(GalgameEngine.CATSYSTEM2, GalgameEngineDetector.detectFromInstallDir(catSysDir.absolutePath))
+            assertEquals(GalgameEngine.BGI_ETHORNELL, GalgameEngineDetector.detectFromInstallDir(bgiDir.absolutePath))
+            assertEquals(GalgameEngine.CMVS, GalgameEngineDetector.detectFromInstallDir(cmvsDir.absolutePath))
+            assertEquals(GalgameEngine.YU_RIS, GalgameEngineDetector.detectFromInstallDir(yurisDir.absolutePath))
+            assertEquals(GalgameEngine.MAGES_ENGINE, GalgameEngineDetector.detectFromInstallDir(magesDir.absolutePath))
             assertEquals(GalgameEngine.RENPY, GalgameEngineDetector.detectFromInstallDir(renpyDir.absolutePath))
             assertNull(GalgameEngineDetector.detectFromInstallDir(nonVnDir.absolutePath))
 
-            // Verify unknown custom Key LucaSystem title auto-infers Key studio & LucaSystem engine.
             val autoLuca = GalgameCatalog.resolveProfile(GameSource.CUSTOM_GAME, "custom-anemoi", lucaDir.absolutePath)
             assertNotNull(autoLuca)
             assertEquals(GalgameEngine.LUCA_SYSTEM, autoLuca?.engine)
             assertEquals(GalgameStudio.KEY_VISUAL_ARTS, autoLuca?.studio)
+
+            val autoCmvs = GalgameCatalog.resolveProfile(GameSource.CUSTOM_GAME, "custom-amatsutsumi", cmvsDir.absolutePath)
+            assertEquals(GalgameEngine.CMVS, autoCmvs?.engine)
+            assertEquals(GalgameStudio.PURPLE_SOFTWARE, autoCmvs?.studio)
+
+            val autoMages = GalgameCatalog.resolveProfile(GameSource.CUSTOM_GAME, "custom-sciadv", magesDir.absolutePath)
+            assertEquals(GalgameEngine.MAGES_ENGINE, autoMages?.engine)
+            assertEquals(GalgameStudio.MAGES_SCIADV, autoMages?.studio)
         } finally {
-            listOf(krkrzDir, siglusDir, lucaDir, realLiveDir, artemisDir, renpyDir, nonVnDir).forEach {
-                it.deleteRecursively()
-            }
+            dirs.forEach { it.deleteRecursively() }
         }
     }
 }

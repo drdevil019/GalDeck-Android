@@ -150,13 +150,14 @@ jobs:
             - **`${{ env.APK_NAME }}`** — 完整通用签名安装包（含 `:ubuntufs` 根文件系统，独立包名 `com.galdeck.android`，下载后可直接在 Android 手机安装）。
             - **`SHA256SUMS.txt`** — 安装包 SHA-256 校验值。
 
-            ### 本版核心能力（v0.2.0：柚子社 & Key 社全覆盖 + 华为芯片优化）
-            - **柚子社（YUZUSOFT）6/6 全量 Steam 覆盖**：《千恋\*万花》《魔女的夜宴》《RIDDLE JOKER》《星光咖啡馆与死神之蝶》《DRACU-RIOT!》《PARQUET》+ 自定义目录 KrkrZ/Krkr2 自动识别；
-            - **Key 社（VISUAL ARTS / Key）19/19 全量 Steam 覆盖**：完整适配 `SiglusEngine` / `LucaSystem` / `RealLive`（覆盖 CLANNAD、Little Busters!、Summer Pockets & REFLECTION BLUE、Rewrite+ & Harvest festa!、Kanon、AIR、星之梦三版本、Harmonia 双版本、LOOPERS、星之终途、LUNARiA、智代 After、虹彩都市等）；
-            - **引擎级 WinComponents 与媒体修复**：按引擎自动启用 `directshow=1`、`wmdecoder=1`、`xaudio=1`、`directmusic=1`、`ddraw=1`、`vcrun*` 与 `PROTON_MEDIA_USE_GST=1`，并对经典 RealLive 自动启用 `wined3d` 防 DirectDraw 闪烁；
-            - **华为马良（Maleoon 910/920/935）& 麒麟 Mali GPU 智能分级防黑屏**（`GalgameHardwareAdvisor`）；
-            - **CJK 字体沙箱安全部署与 `VN` 可折叠悬浮条**（实时显示 `KrkrZ`/`Siglus`/`Luca`/`RealLive` + GPU 档位）；
-            - **完整厂牌矩阵与验收文档**：见 [`docs/STUDIO_COVERAGE.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/STUDIO_COVERAGE.md) 与 [`docs/HARMONYOS_ROADMAP.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/HARMONYOS_ROADMAP.md)。
+            ### 本版核心能力（v0.3.0：14 大 Galgame 厂商阵营全扩展 + 暗夜樱粉光学液态玻璃 UI）
+            - **14 大厂牌阵营 / 20+ 日系名社 / 127 款 Steam 作品全覆盖**：在柚子社 (6/6) 与 Key 社 (19/19) 基础上，新增 **Frontwing × 枕社/KeroQ (16)**、**PALETTE 调色板 (7/7：《9-nine-》全系 + 纯白交响曲)**、**Madosoft 窗社 (5/5：`Artemis`)**、**SAGA PLANETS (4/4)**、**NEKO WORKs (7/7)**、**SMEE / ASa / HOOKSOFT (9)**、**Purple Software 紫社 (5/5：`CMVS`)**、**Lose / Sprite / FAVORITE / Whirlpool (12：爱上火车 / 苍彼 / 星空记忆 / 猫忍之心 `YU-RIS`)**、**TYPE-MOON (3/3)**、**MAGES. 科学ADV (10/10)**、**AQUAPLUS / Innocent Grey / Nitroplus (10)** 与 14 款精选名作，支持 **14 套 VN 引擎** 与 12 类离线目录自动识别；
+            - **暗夜樱粉光学液态玻璃 UI（[`docs/DESIGN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/DESIGN.md)）**：
+              - 升级全应用深空黑曜石（`#0F111A`/`#141724`/`#1C2032`）+ 樱花粉（`#FF6B9E`）× 电光紫（`#7C5CFF`）视觉体系；
+              - 新增 `GalDeckOpticalGlass`（Android 13+ AGSL `RuntimeShader` 光学反光 + `chrisbanes/haze` + API 26–32 自动降级），重做游戏内 `VN` 光学弹簧悬浮胶囊（新增 **快存 F5** 与 **柔光半透模式**）；
+              - 新增 **厂牌动态氛围取色**（`GalDeckPaletteResolver`），贯穿游戏库封面光晕、网格/列表厂牌引擎徽章与详情页 `GalDeck 专属 VN 调优横幅`；
+            - **华为马良（Maleoon 910/920/935）& 麒麟 Mali GPU 智能分级防黑屏** 与 **引擎级 WinComponents/CJK 字体/GStreamer 自动调优**；
+            - **完整厂牌矩阵与设计规范**：见 [`docs/STUDIO_COVERAGE.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/STUDIO_COVERAGE.md)、[`docs/DESIGN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/DESIGN.md) 与 [`docs/HARMONYOS_ROADMAP.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/HARMONYOS_ROADMAP.md)。
 
             > 完整测试步骤见 [`docs/VERIFICATION_PLAN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/VERIFICATION_PLAN.md)。
           files: |

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -230,7 +231,18 @@ private fun CompactLibraryTabBar(
                             Modifier
                         } else {
                             (if (PluviaTheme.isThemed) Modifier.background(PluviaTheme.barBacking) else Modifier)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f))
+                                .then(
+                                    if (!PluviaTheme.isThemed) {
+                                        Modifier.border(
+                                            1.dp,
+                                            PluviaTheme.colors.borderDefault.copy(alpha = 0.55f),
+                                            tabPillShape(20.dp),
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                         },
                     )
                     .horizontalScroll(scrollState)
@@ -523,11 +535,22 @@ private fun ExpandedLibraryTabBar(
                                 .background(
                                     brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
                                         ),
                                     ),
+                                )
+                                .then(
+                                    if (!PluviaTheme.isThemed) {
+                                        Modifier.border(
+                                            1.dp,
+                                            PluviaTheme.colors.borderDefault.copy(alpha = 0.55f),
+                                            tabPillShape(24.dp),
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
                                 )
                         },
                     )
@@ -548,8 +571,8 @@ private fun ExpandedLibraryTabBar(
                                 ?: Modifier.background(
                                     brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            MaterialTheme.colorScheme.primary,
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                            PluviaTheme.colors.accentPink,
+                                            PluviaTheme.colors.accentPurple,
                                         ),
                                     ),
                                 ),

@@ -89,6 +89,9 @@ import app.gamenative.data.GameCompatibilityStatus
 import app.gamenative.data.GameSource
 import app.gamenative.data.LibraryItem
 import app.gamenative.data.gog.GogRecommendationsRepository
+import app.gamenative.galgame.GalDeckPaletteResolver
+import app.gamenative.galgame.GalDeckStudioBadge
+import app.gamenative.galgame.GalgameCatalog
 import app.gamenative.service.gog.GOGService
 import app.gamenative.ui.component.CommunityCompatibilityBadge
 import app.gamenative.ui.component.CompatibilityBadge
@@ -199,6 +202,12 @@ internal fun GridViewCard(
     val cardColor = PluviaTheme.colors.card
     val titleColor = PluviaTheme.onCardColor(Color.White)
     val hideBadges = PluviaTheme.hideBadges
+    val galgameProfile = remember(appInfo.appId, appInfo.gameSource) {
+        if (appInfo.gameSource == GameSource.STEAM) GalgameCatalog.findBySteamAppId(appInfo.appId) else null
+    }
+    val galdeckMood = remember(galgameProfile) {
+        galgameProfile?.let { GalDeckPaletteResolver.resolveMoodForProfile(it) }
+    }
     val tilt = PluviaTheme.cardTilt
     val tiltModifier = if (poseModifier != null) {
         poseModifier
@@ -308,6 +317,10 @@ internal fun GridViewCard(
                 appInfo.isRecommended -> BorderStroke(
                     1.dp,
                     MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                )
+                galdeckMood != null && !PluviaTheme.isThemed -> BorderStroke(
+                    if (drawnFocused) 1.25.dp else 0.8.dp,
+                    if (drawnFocused) galdeckMood.accent.copy(alpha = 0.88f) else galdeckMood.borderRim.copy(alpha = 0.55f),
                 )
                 else -> null
             },
@@ -485,8 +498,14 @@ internal fun GridViewCard(
                         .fillMaxWidth()
                         .alpha(1f - frost)
                         .padding(horizontal = 10.dp, vertical = cardContentBottomPadding),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
+                    if (galgameProfile != null && !hideBadges) {
+                        GalDeckStudioBadge(
+                            profile = galgameProfile,
+                            compact = true,
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ThemedTitleText(
                             text = appInfo.name,

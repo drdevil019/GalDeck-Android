@@ -173,6 +173,10 @@ import app.gamenative.R
 import app.gamenative.data.CommunityCompatibilitySummary
 import app.gamenative.data.LibraryItem
 import app.gamenative.data.StoreGameDetails
+import app.gamenative.galgame.GalDeckDetailPresetBanner
+import app.gamenative.galgame.GalDeckPaletteResolver
+import app.gamenative.galgame.GalDeckVisualTokens
+import app.gamenative.galgame.galDeckOpticalGlass
 import app.gamenative.service.SteamService
 import app.gamenative.ui.component.CommunityCompatibilitySection
 import app.gamenative.ui.component.GamepadAction
@@ -1487,13 +1491,20 @@ internal fun AppScreenContent(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Integrated action bar - overlaid on hero
+                    // Integrated action bar - overlaid on hero with optical liquid-glass sheen
                     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+                    val heroMood = remember(displayInfo.appId) {
+                        GalDeckPaletteResolver.resolveMoodForAppId(displayInfo.appId)
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(PluviaTheme.shape(12.dp))
-                            .background(Color.Black.copy(alpha = 0.5f))
+                            .galDeckOpticalGlass(
+                                shape = PluviaTheme.shape(14.dp),
+                                accentColor = heroMood?.accent ?: GalDeckVisualTokens.SakuraPink,
+                                tintColor = Color(0xBD121524),
+                                borderWidth = 1.dp,
+                            )
                             .padding(12.dp),
                     ) {
                     Row(
@@ -1853,6 +1864,8 @@ private fun AppDetailsColumn(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+
+        GalDeckDetailPresetBanner(appId = displayInfo.appId)
 
         CommunityCompatibilitySection(
             gameKey = displayInfo.appId.toString(),

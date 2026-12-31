@@ -1,6 +1,7 @@
 package app.gamenative.ui.screen.library.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.gamenative.R
 import app.gamenative.data.LibraryItem
+import app.gamenative.galgame.GalDeckPaletteResolver
 import app.gamenative.theme.ThemeHero
 import app.gamenative.ui.enums.PaneType
 import app.gamenative.ui.theme.PluviaTheme
@@ -92,6 +96,19 @@ internal fun LibraryDynamicBackdrop(
     val banded = band != null || artHeight != null
     // A theme at artwork opacity 0 keeps its own page background: no artwork, and no darkening for it.
     val hidden = hero?.opacity?.let { it <= 0f } == true
+    val galdeckMood = remember(appInfo?.appId) {
+        GalDeckPaletteResolver.resolveMoodForAppId(appInfo?.appId)
+    }
+    val ambientTop by animateColorAsState(
+        targetValue = if (!PluviaTheme.isThemed) galdeckMood?.ambientTop ?: Color.Transparent else Color.Transparent,
+        animationSpec = tween(durationMillis = 500),
+        label = "galdeckBackdropTop",
+    )
+    val ambientBottom by animateColorAsState(
+        targetValue = if (!PluviaTheme.isThemed) galdeckMood?.ambientBottom ?: Color.Transparent else Color.Transparent,
+        animationSpec = tween(durationMillis = 500),
+        label = "galdeckBackdropBottom",
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -210,6 +227,36 @@ internal fun LibraryDynamicBackdrop(
                 ) { artwork() }
                 else -> artwork()
             }
+        }
+        if (ambientTop.alpha > 0.005f || ambientBottom.alpha > 0.005f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        if (ambientTop.alpha > 0.005f) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(ambientTop, Color.Transparent),
+                                    center = Offset(size.width * 0.85f, size.height * 0.14f),
+                                    radius = size.maxDimension * 0.65f,
+                                ),
+                                radius = size.maxDimension * 0.65f,
+                                center = Offset(size.width * 0.85f, size.height * 0.14f),
+                            )
+                        }
+                        if (ambientBottom.alpha > 0.005f) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(ambientBottom, Color.Transparent),
+                                    center = Offset(size.width * 0.16f, size.height * 0.88f),
+                                    radius = size.maxDimension * 0.58f,
+                                ),
+                                radius = size.maxDimension * 0.58f,
+                                center = Offset(size.width * 0.16f, size.height * 0.88f),
+                            )
+                        }
+                    },
+            )
         }
     }
 }

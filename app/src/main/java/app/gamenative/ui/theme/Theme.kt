@@ -121,7 +121,7 @@ data class PluviaColors(
     val styles: ThemedStyles? = null,
 )
 
-val BrandGradient = listOf(PluviaCyan, PluviaPurple, PluviaPink)
+val BrandGradient = listOf(PluviaPink, PluviaPurple, PluviaCyan)
 
 /** A top bar or button-hint bar as the theme draws it. */
 @Immutable
@@ -222,7 +222,7 @@ private val DarkPluviaColors = PluviaColors(
     compatibilityBadBackground = CompatibilityBadBg,
 
     focus = PluviaPrimary,
-    focusAlt = PluviaCyan,
+    focusAlt = PluviaPurple,
     bar = PluviaCard,
     brandGradient = BrandGradient,
 )
@@ -270,15 +270,15 @@ private val DarkColorScheme = darkColorScheme(
     errorContainer = PluviaDestructive.copy(alpha = 0.2f),
     onErrorContainer = PluviaForeground,
 
-    outline = PluviaForegroundMuted,
+    outline = PluviaBorder,
     outlineVariant = PluviaSecondary,
 
-    scrim = Color.Black.copy(alpha = 0.5f),
-    surfaceBright = PluviaSecondary,
+    scrim = Color(0xFF090B12).copy(alpha = 0.60f),
+    surfaceBright = PluviaSurfaceElevated,
     surfaceDim = PluviaBackground,
-    surfaceContainer = PluviaCard,
-    surfaceContainerHigh = PluviaSecondary,
-    surfaceContainerHighest = PluviaSecondary.copy(alpha = 0.9f),
+    surfaceContainer = PluviaSurface,
+    surfaceContainerHigh = PluviaSurfaceElevated,
+    surfaceContainerHighest = Color(0xFF23283D),
     surfaceContainerLow = PluviaBackground,
     surfaceContainerLowest = PluviaBackground,
 )

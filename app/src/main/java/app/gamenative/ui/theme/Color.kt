@@ -4,80 +4,79 @@ import androidx.compose.ui.graphics.Color
 import com.alorma.compose.settings.ui.base.internal.SettingsTileColors
 import com.alorma.compose.settings.ui.base.internal.SettingsTileDefaults
 
-// Your custom color scheme
-val customBackground = Color(0xFF09090B)
-val customForeground = Color(0xFFFAFAFA)
-val customCard = Color(0xFF09090B)
-val customCardForeground = Color(0xFFFAFAFA)
-val customPrimary = Color(0xFFA21CAF)
-val customPrimaryForeground = Color(0xFFFAFAFA)
-val customSecondary = Color(0xFF27272A)
-val customSecondaryForeground = Color(0xFFFAFAFA)
-val customMuted = Color(0xFF27272A)
-val customMutedForeground = Color(0xFF94969C)
-val customAccent = Color(0xFF06B6D4)
-val customAccentForeground = Color(0xFFFAFAFA)
-val customDestructive = Color(0xFF7F1D1D)
+// GalDeck Dark-Obsidian × Sakura-Pink × Electric-Violet Optical Palette (see docs/DESIGN.md)
+val customBackground = Color(0xFF0F111A)
+val customForeground = Color(0xFFF5F7FF)
+val customCard = Color(0xFF141724)
+val customCardForeground = Color(0xFFF5F7FF)
+val customPrimary = Color(0xFFFF6B9E)
+val customPrimaryForeground = Color(0xFFF5F7FF)
+val customSecondary = Color(0xFF1E2336)
+val customSecondaryForeground = Color(0xFFF5F7FF)
+val customMuted = Color(0xFF1C2032)
+val customMutedForeground = Color(0xFF9AA3C2)
+val customAccent = Color(0xFF48BFE3)
+val customAccentForeground = Color(0xFFF5F7FF)
+val customDestructive = Color(0xFF9F1239)
 
-val pluviaSeedColor = Color(0x284561FF)
+val pluviaSeedColor = Color(0xFFFF6B9E)
 
 /**
- * Raw color primitives for the Pluvia app.
- * These are the base colors used to construct theme palettes.
+ * Raw color primitives for GalDeck, constructing the Dark-Obsidian optical handheld theme.
  */
 
 // Brand
-val PluviaPrimary = Color(0xFFA21CAF)
-val PluviaSeed = Color(0x284561FF)
+val PluviaPrimary = Color(0xFFFF6B9E)
+val PluviaSeed = Color(0xFFFF6B9E)
 
 // Backgrounds
-val PluviaBackground = Color(0xFF09090B)
-val PluviaSurface = Color(0xFF12121A)
-val PluviaSurfaceElevated = Color(0xFF1A1A24)
-val PluviaCard = Color(0xFF09090B)
+val PluviaBackground = Color(0xFF0F111A)
+val PluviaSurface = Color(0xFF141724)
+val PluviaSurfaceElevated = Color(0xFF1C2032)
+val PluviaCard = Color(0xFF141724)
 
 // Foregrounds
-val PluviaForeground = Color(0xFFFAFAFA)
-val PluviaForegroundMuted = Color(0xFF94969C)
+val PluviaForeground = Color(0xFFF5F7FF)
+val PluviaForegroundMuted = Color(0xFF9AA3C2)
 
 // Secondary
-val PluviaSecondary = Color(0xFF27272A)
+val PluviaSecondary = Color(0xFF1E2336)
 
 // Accents
-val PluviaCyan = Color(0xFF00D4FF)
-val PluviaPurple = Color(0xFF8B5CF6)
-val PluviaPink = Color(0xFFEC4899)
+val PluviaCyan = Color(0xFF48BFE3)
+val PluviaPurple = Color(0xFF7C5CFF)
+val PluviaPink = Color(0xFFFF6B9E)
 
 // Semantic
-val PluviaSuccess = Color(0xFF10B981)
-val PluviaWarning = Color(0xFFF59E0B)
-val PluviaDanger = Color(0xFFEF4444)
-val PluviaDestructive = Color(0xFF7F1D1D)
+val PluviaSuccess = Color(0xFF2EE59D)
+val PluviaWarning = Color(0xFFFBBF24)
+val PluviaDanger = Color(0xFFFF5E7E)
+val PluviaDestructive = Color(0xFF9F1239)
 
 // Border
-val PluviaBorder = Color(0xFF3A3A4A)
+val PluviaBorder = Color(0xFF2B314A)
 
 // Status - Installed/Download states
-val StatusInstalled = Color(0xFF4CAF50)
-val StatusDownloading = Color(0xFF00BCD4)
-val StatusAvailable = Color(0xFF2196F3)
-val StatusAway = Color(0xFFFF9800)
-val StatusOffline = Color(0xFF9E9E9E)
+val StatusInstalled = Color(0xFF2EE59D)
+val StatusDownloading = Color(0xFF48BFE3)
+val StatusAvailable = Color(0xFF7C5CFF)
+val StatusAway = Color(0xFFFBBF24)
+val StatusOffline = Color(0xFF7B84A6)
 
 // Friend states
 val FriendOnline = Color(0xFF6DCFF6)
-val FriendOffline = Color(0xFF7A7A7A)
-val FriendInGame = Color(0xFF90BA3C)
+val FriendOffline = Color(0xFF7A829E)
+val FriendInGame = Color(0xFF2EE59D)
 val FriendAwayOrSnooze = Color(0x806DCFF6)
-val FriendInGameAwayOrSnooze = Color(0x8090BA3C)
-val FriendBlocked = Color(0xFF983D3D)
+val FriendInGameAwayOrSnooze = Color(0x802EE59D)
+val FriendBlocked = Color(0xFF9F1239)
 
 // Compatibility
-val CompatibilityGood = Color(0xFF4CAF50)
-val CompatibilityGoodBg = Color(0xFF1B5E20)
-val CompatibilityPartial = Color(0xFF8BC34A)
-val CompatibilityPartialBg = Color(0xFF33691E)
-val CompatibilityUnknown = Color(0xFF9E9E9E)
-val CompatibilityUnknownBg = Color(0xFF424242)
-val CompatibilityBad = Color(0xFFEF5350)
-val CompatibilityBadBg = Color(0xFFB71C1C)
+val CompatibilityGood = Color(0xFF2EE59D)
+val CompatibilityGoodBg = Color(0xFF12382B)
+val CompatibilityPartial = Color(0xFF86EFAC)
+val CompatibilityPartialBg = Color(0xFF1B3A2C)
+val CompatibilityUnknown = Color(0xFF9AA3C2)
+val CompatibilityUnknownBg = Color(0xFF252A3D)
+val CompatibilityBad = Color(0xFFFF5E7E)
+val CompatibilityBadBg = Color(0xFF4A1525)

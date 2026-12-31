@@ -48,6 +48,9 @@ import app.gamenative.data.GameCompatibilityStatus
 import app.gamenative.data.CommunityCompatibilitySummary
 import app.gamenative.data.GameSource
 import app.gamenative.data.LibraryItem
+import app.gamenative.galgame.GalDeckPaletteResolver
+import app.gamenative.galgame.GalDeckStudioBadge
+import app.gamenative.galgame.GalgameCatalog
 import app.gamenative.service.SteamService
 import app.gamenative.ui.component.CompatibilityBadge
 import app.gamenative.ui.component.CommunityCompatibilityBadge
@@ -119,6 +122,12 @@ internal fun ListViewCard(
     }
 
     val shape = PluviaTheme.shape(14.dp)
+    val galgameProfile = remember(appInfo.appId, appInfo.gameSource) {
+        if (appInfo.gameSource == GameSource.STEAM) GalgameCatalog.findBySteamAppId(appInfo.appId) else null
+    }
+    val galdeckMood = remember(galgameProfile) {
+        galgameProfile?.let { GalDeckPaletteResolver.resolveMoodForProfile(it) }
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -153,6 +162,14 @@ internal fun ListViewCard(
             appInfo.isRecommended -> BorderStroke(
                 1.dp,
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+            )
+            galdeckMood != null && !PluviaTheme.isThemed -> BorderStroke(
+                if (isFocused) 1.2.dp else 0.85.dp,
+                if (isFocused) galdeckMood.accent.copy(alpha = 0.85f) else galdeckMood.borderRim.copy(alpha = 0.50f),
+            )
+            !PluviaTheme.isThemed -> BorderStroke(
+                0.75.dp,
+                PluviaTheme.colors.borderDefault.copy(alpha = 0.42f),
             )
             else -> null
         },
@@ -222,6 +239,13 @@ internal fun ListViewCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     InstallStatusBadge(appInfo = appInfo, isRefreshing = isRefreshing)
+
+                    if (galgameProfile != null && !PluviaTheme.hideBadges) {
+                        GalDeckStudioBadge(
+                            profile = galgameProfile,
+                            compact = true,
+                        )
+                    }
 
                     // Family share indicator
                     if (appInfo.isShared) {

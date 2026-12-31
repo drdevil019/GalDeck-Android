@@ -110,20 +110,11 @@ enum class GalgameEngine(
             "directshow" to "1",
             "wmdecoder" to "1",
             "vcrun2010" to "1",
-        ),
-    ),
-    RENPY(
-        displayName = "Ren'Py",
-        shortHudName = "Ren'Py",
-        preferredScreenSize = "1280x720",
-        preferGstreamerWorkaround = false,
-        preferSafeD3d9 = false,
-        requiredWinComponents = mapOf(
-            "directsound" to "1",
+            "vcrun2022" to "1",
         ),
     ),
     CATSYSTEM2(
-        displayName = "CatSystem2",
+        displayName = "CatSystem2 (Frontwing / Grisaia)",
         shortHudName = "CatSys2",
         preferredScreenSize = "1280x720",
         preferGstreamerWorkaround = true,
@@ -137,7 +128,7 @@ enum class GalgameEngine(
         ),
     ),
     BGI_ETHORNELL(
-        displayName = "BGI / Ethornell",
+        displayName = "BGI / Ethornell (KeroQ / Makura)",
         shortHudName = "BGI",
         preferredScreenSize = "1280x720",
         preferGstreamerWorkaround = true,
@@ -147,14 +138,76 @@ enum class GalgameEngine(
             "directsound" to "1",
             "directshow" to "1",
             "wmdecoder" to "1",
+            "vcrun2010" to "1",
+        ),
+    ),
+    CMVS(
+        displayName = "CMVS (Purple Software)",
+        shortHudName = "CMVS",
+        preferredScreenSize = "1280x720",
+        preferGstreamerWorkaround = true,
+        preferSafeD3d9 = true,
+        requiredWinComponents = mapOf(
+            "direct3d" to "1",
+            "directsound" to "1",
+            "directshow" to "1",
+            "wmdecoder" to "1",
+            "vcrun2010" to "1",
+            "vcrun2022" to "1",
+        ),
+    ),
+    YU_RIS(
+        displayName = "YU-RIS (Whirlpool)",
+        shortHudName = "YU-RIS",
+        preferredScreenSize = "1280x720",
+        preferGstreamerWorkaround = true,
+        preferSafeD3d9 = true,
+        requiredWinComponents = mapOf(
+            "direct3d" to "1",
+            "directsound" to "1",
+            "directshow" to "1",
+            "wmdecoder" to "1",
+            "vcrun2010" to "1",
+        ),
+    ),
+    MAGES_ENGINE(
+        displayName = "MAGES. Engine (Science Adventure)",
+        shortHudName = "MAGES",
+        preferredScreenSize = "1280x720",
+        preferGstreamerWorkaround = true,
+        preferSafeD3d9 = true,
+        requiredWinComponents = mapOf(
+            "direct3d" to "1",
+            "directsound" to "1",
+            "directshow" to "1",
+            "wmdecoder" to "1",
+            "xaudio" to "1",
+            "vcrun2013" to "1",
+            "vcrun2022" to "1",
+        ),
+    ),
+    RENPY(
+        displayName = "Ren'Py",
+        shortHudName = "Ren'Py",
+        preferredScreenSize = "1280x720",
+        preferGstreamerWorkaround = false,
+        preferSafeD3d9 = false,
+        requiredWinComponents = mapOf(
+            "directsound" to "1",
         ),
     ),
     UNITY_VN(
         displayName = "Unity Visual Novel",
         shortHudName = "Unity",
         preferredScreenSize = "1280x720",
-        preferGstreamerWorkaround = false,
+        preferGstreamerWorkaround = true,
         preferSafeD3d9 = false,
+        requiredWinComponents = mapOf(
+            "direct3d" to "1",
+            "directsound" to "1",
+            "directshow" to "1",
+            "vcrun2022" to "1",
+        ),
     ),
     GENERIC_VN(
         displayName = "Windows Visual Novel",
@@ -167,18 +220,21 @@ enum class GalgameEngine(
             "directsound" to "1",
             "directshow" to "1",
             "wmdecoder" to "1",
+            "xaudio" to "1",
+            "vcrun2010" to "1",
+            "vcrun2022" to "1",
         ),
     ),
 }
 
 /**
  * Lightweight, bounded-depth file signature scanner for identifying installed Galgame engines
- * (including non-Steam / custom folders and newly released Yuzusoft & Key titles) without
- * reading or decrypting proprietary archive payloads.
+ * (including non-Steam / custom folders and newly released titles across all major studios)
+ * without reading or decrypting proprietary archive payloads.
  */
 object GalgameEngineDetector {
     private const val MAX_SCAN_DEPTH = 2
-    private const val MAX_FILES_INSPECTED = 300
+    private const val MAX_FILES_INSPECTED = 350
 
     fun detectFromInstallDir(installDirPath: String?): GalgameEngine? {
         if (installDirPath.isNullOrBlank()) return null
@@ -195,6 +251,9 @@ object GalgameEngineDetector {
         var hasRenpy = false
         var hasCatSystem = false
         var hasBgi = false
+        var hasCmvs = false
+        var hasYuris = false
+        var hasMages = false
 
         var inspected = 0
         val queue = ArrayDeque<Pair<File, Int>>()
@@ -228,8 +287,15 @@ object GalgameEngineDetector {
                     name == "system.pak" || name == "bg.pak" || name == "bgm.pak" ||
                         name == "voice.pak" || name == "movie.pak" || name == "cg.pak" -> hasLucaAssetPak = true
                     name.endsWith(".rpa") || name.endsWith(".rpyc") -> hasRenpy = true
-                    name.endsWith(".int") && name.startsWith("scene") -> hasCatSystem = true
-                    name == "bgi.exe" || name == "sysgrp.arc" || name == "data01000.arc" -> hasBgi = true
+                    name == "cs2.exe" || name == "config.int" ||
+                        (name.endsWith(".int") && (name.startsWith("scene") || name.startsWith("image"))) -> hasCatSystem = true
+                    name == "bgi.exe" || name == "bgi.gdb" ||
+                        name == "sysgrp.arc" || name == "data01000.arc" -> hasBgi = true
+                    name == "cmvs32.exe" || name == "cmvs64.exe" ||
+                        name.endsWith(".cpz") || name.endsWith(".ps3") -> hasCmvs = true
+                    name == "yuris.exe" || name.endsWith(".ypf") -> hasYuris = true
+                    name == "c0data.mpk" || name == "script.mpk" ||
+                        name == "movie.mpk" || name == "bgm.mpk" -> hasMages = true
                 }
             }
         }
@@ -241,9 +307,12 @@ object GalgameEngineDetector {
             hasLucaScriptPak && hasLucaAssetPak -> GalgameEngine.LUCA_SYSTEM
             hasRealLive -> GalgameEngine.REALLIVE
             hasPfs -> GalgameEngine.ARTEMIS
-            hasRenpy -> GalgameEngine.RENPY
             hasCatSystem -> GalgameEngine.CATSYSTEM2
             hasBgi -> GalgameEngine.BGI_ETHORNELL
+            hasCmvs -> GalgameEngine.CMVS
+            hasYuris -> GalgameEngine.YU_RIS
+            hasMages -> GalgameEngine.MAGES_ENGINE
+            hasRenpy -> GalgameEngine.RENPY
             else -> null
         }
     }
