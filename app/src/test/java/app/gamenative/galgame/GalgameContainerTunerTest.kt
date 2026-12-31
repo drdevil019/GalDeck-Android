@@ -90,6 +90,56 @@ class GalgameContainerTunerTest {
         assertEquals("zh_CN.UTF-8", env.get("LANG"))
         assertEquals("zh_CN.utf8", env.get("LC_ALL"))
         assertEquals("0", env.get("DXVK_STATE_CACHE"))
+        assertEquals("1", env.get("PROTON_MEDIA_USE_GST"))
+    }
+
+    @Test
+    fun applyDefaultsIfGalgame_enablesDirectShowAndXAudioForKeySiglusAndLucaSystem() {
+        val base = ContainerData(
+            name = "Summer Pockets",
+            wincomponents = Container.DEFAULT_WINCOMPONENTS,
+            dxwrapper = "dxvk",
+        )
+        val siglusTuned = GalgameContainerTuner.applyDefaultsIfGalgame(
+            gameSource = GameSource.STEAM,
+            gameId = GalgameCatalog.STEAM_APP_ID_SUMMER_POCKETS,
+            installDirPath = null,
+            containerData = base,
+        )
+        assertTrue(siglusTuned.wincomponents.contains("directshow=1"))
+        assertTrue(siglusTuned.wincomponents.contains("wmdecoder=1"))
+        assertTrue(siglusTuned.wincomponents.contains("xaudio=1"))
+        assertTrue(siglusTuned.wincomponents.contains("directmusic=1"))
+        assertTrue(siglusTuned.wincomponents.contains("vcrun2008=1"))
+
+        val lucaTuned = GalgameContainerTuner.applyDefaultsIfGalgame(
+            gameSource = GameSource.STEAM,
+            gameId = GalgameCatalog.STEAM_APP_ID_SUMMER_POCKETS_RB,
+            installDirPath = null,
+            containerData = base,
+        )
+        assertTrue(lucaTuned.wincomponents.contains("directshow=1"))
+        assertTrue(lucaTuned.wincomponents.contains("xaudio=1"))
+        assertTrue(lucaTuned.wincomponents.contains("vcrun2022=1"))
+    }
+
+    @Test
+    fun applyDefaultsIfGalgame_selectsWineD3dAndDDrawForKeyRealLiveClassic() {
+        val base = ContainerData(
+            name = "planetarian",
+            wincomponents = Container.DEFAULT_WINCOMPONENTS,
+            dxwrapper = "dxvk",
+        )
+        val realLiveTuned = GalgameContainerTuner.applyDefaultsIfGalgame(
+            gameSource = GameSource.STEAM,
+            gameId = GalgameCatalog.STEAM_APP_ID_PLANETARIAN_ORIGINAL,
+            installDirPath = null,
+            containerData = base,
+        )
+        assertEquals("wined3d", realLiveTuned.dxwrapper)
+        assertTrue(realLiveTuned.wincomponents.contains("ddraw=1"))
+        assertTrue(realLiveTuned.wincomponents.contains("directshow=1"))
+        assertTrue(realLiveTuned.wincomponents.contains("directmusic=1"))
     }
 
     @Test

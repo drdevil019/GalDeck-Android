@@ -150,13 +150,13 @@ jobs:
             - **`${{ env.APK_NAME }}`** — 完整通用签名安装包（含 `:ubuntufs` 根文件系统，独立包名 `com.galdeck.android`，下载后可直接在 Android 手机安装）。
             - **`SHA256SUMS.txt`** — 安装包 SHA-256 校验值。
 
-            ### 本版核心能力（Unit 0 & Unit 1 验证基线 + 华为芯片优化）
-            - **Steam 账号登录 + SteamPipe 正版直下 + Steam Cloud（UFS）双向云存档**；
-            - **华为马良（Maleoon 910/920/935）& 麒麟 Mali GPU 智能分级防黑屏**（`GalgameHardwareAdvisor`，根除非 Adreno 机型误拉 `DXVK 3.x` 黑屏，Maleoon 910 / 麒麟 Mali 锁定 `async-1.10.3`，Maleoon 920/935 用 `1.11.1-sarek` + `asyncCache=0`）；
-            - **Unit 0 基础单元《千恋\*万花》（AppID `1144400`）** 与 **Unit 1 验证单元《亚托莉 -My Dear Moments-》（AppID `1230140`）** 专属 `KrkrZ` 容器调优；
-            - **CJK 中/日文字体自动链接与沙箱防乱码**（`GalgameCjkFontFix`，新增华为字体探测与 `symlink` 受限拷贝回退，`LANG` + `LC_ALL` 成对注入）；
-            - **Galgame 直触手势 + 右上角可折叠 `VN` 快捷悬浮条**（实时显示引擎/GPU 档位，一键快进 / 自动 / 履历 / 右键菜单 / 隐藏 / ESC）；
-            - **纯血鸿蒙 Phase 2 预配置套件**（[`docs/HARMONYOS_ROADMAP.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/HARMONYOS_ROADMAP.md) 与 `harmonyos/`，针对 Mate 80 Pro Max + MatePad Pro 2025 的 `VintagePomeloPro` / `WineHua` 构建红线与 CJK 预设）。
+            ### 本版核心能力（v0.2.0：柚子社 & Key 社全覆盖 + 华为芯片优化）
+            - **柚子社（YUZUSOFT）6/6 全量 Steam 覆盖**：《千恋\*万花》《魔女的夜宴》《RIDDLE JOKER》《星光咖啡馆与死神之蝶》《DRACU-RIOT!》《PARQUET》+ 自定义目录 KrkrZ/Krkr2 自动识别；
+            - **Key 社（VISUAL ARTS / Key）19/19 全量 Steam 覆盖**：完整适配 `SiglusEngine` / `LucaSystem` / `RealLive`（覆盖 CLANNAD、Little Busters!、Summer Pockets & REFLECTION BLUE、Rewrite+ & Harvest festa!、Kanon、AIR、星之梦三版本、Harmonia 双版本、LOOPERS、星之终途、LUNARiA、智代 After、虹彩都市等）；
+            - **引擎级 WinComponents 与媒体修复**：按引擎自动启用 `directshow=1`、`wmdecoder=1`、`xaudio=1`、`directmusic=1`、`ddraw=1`、`vcrun*` 与 `PROTON_MEDIA_USE_GST=1`，并对经典 RealLive 自动启用 `wined3d` 防 DirectDraw 闪烁；
+            - **华为马良（Maleoon 910/920/935）& 麒麟 Mali GPU 智能分级防黑屏**（`GalgameHardwareAdvisor`）；
+            - **CJK 字体沙箱安全部署与 `VN` 可折叠悬浮条**（实时显示 `KrkrZ`/`Siglus`/`Luca`/`RealLive` + GPU 档位）；
+            - **完整厂牌矩阵与验收文档**：见 [`docs/STUDIO_COVERAGE.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/STUDIO_COVERAGE.md) 与 [`docs/HARMONYOS_ROADMAP.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/HARMONYOS_ROADMAP.md)。
 
             > 完整测试步骤见 [`docs/VERIFICATION_PLAN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/VERIFICATION_PLAN.md)。
           files: |

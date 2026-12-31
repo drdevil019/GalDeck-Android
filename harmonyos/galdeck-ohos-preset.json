@@ -89,6 +89,21 @@
       "notes": "Zero game-specific code path validation: KrkrZ 1.2.0.3, Opus voices, OP/ED video, multi-language toggle, Steam Cloud sync."
     }
   ],
+  "studioCoverage": {
+    "yuzusoftSteamAppIds": ["888790", "1144400", "1277930", "1340140", "1662840", "1829980"],
+    "keySteamAppIds": {
+      "siglusEngine": ["324160", "420100", "421660", "462990", "623080", "635940", "897220", "1680000", "1856600"],
+      "lucaSystem": ["1811500", "2510770", "2699690", "2850310", "2983250", "2983260", "2983350", "3418570", "4838120"],
+      "realLive": ["316720"]
+    },
+    "sharedEnv": {
+      "LANG": "zh_CN.UTF-8",
+      "LC_ALL": "zh_CN.utf8",
+      "PROTON_MEDIA_USE_GST": "1",
+      "BOX64_DYNAREC_SAFEFLAGS": "2",
+      "BOX64_DYNAREC_STRONGMEM": "1"
+    }
+  },
   "wineCjkFontSubstitutes": {
     "targetFace": "HarmonyOS Sans SC",
     "targetFile": "HarmonyOS_Sans_SC.ttf",

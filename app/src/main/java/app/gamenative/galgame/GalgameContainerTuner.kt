@@ -7,6 +7,7 @@ import app.gamenative.gamefixes.GameFix
 import com.winlator.box86_64.Box86_64Preset
 import com.winlator.container.Container
 import com.winlator.container.ContainerData
+import com.winlator.core.KeyValueSet
 import com.winlator.core.envvars.EnvVars
 import com.winlator.fexcore.FEXCorePreset
 import timber.log.Timber
@@ -18,6 +19,7 @@ import timber.log.Timber
 object GalgameContainerTuner {
     private const val TAG = "GalDeckTuner"
     const val EXTRA_GALDECK_ENGINE = "galdeck_engine"
+    const val EXTRA_GALDECK_STUDIO = "galdeck_studio"
     const val EXTRA_GALDECK_TIER = "galdeck_tier"
     const val EXTRA_GALDECK_GPU_TIER = "galdeck_gpu_tier"
     const val EXTRA_GALDECK_PRESET_APPLIED = "galdeck_preset_applied"
@@ -96,8 +98,15 @@ object GalgameContainerTuner {
             }
         }
 
+        val resolvedDxWrapper = if (profile.engine.preferWineD3dForLegacyDDraw) {
+            "wined3d"
+        } else {
+            containerData.dxwrapper
+        }
+
         val resolvedDxWrapperConfig = if (gpuProfile != null &&
-            (containerData.dxwrapper.equals("dxvk", ignoreCase = true) || containerData.dxwrapper.isBlank()) &&
+            !profile.engine.preferWineD3dForLegacyDDraw &&
+            (resolvedDxWrapper.equals("dxvk", ignoreCase = true) || resolvedDxWrapper.isBlank()) &&
             (profile.engine.preferSafeD3d9 || GalgameHardwareAdvisor.isNonAdrenoUnsafeForDxvk3(gpuProfile.tier))
         ) {
             GalgameHardwareAdvisor.buildSafeDxvkConfig(gpuProfile, containerData.dxwrapperConfig)
@@ -105,9 +114,15 @@ object GalgameContainerTuner {
             containerData.dxwrapperConfig
         }
 
+        val mergedWinComponents = mergeWinComponents(
+            existing = containerData.wincomponents,
+            required = profile.engine.requiredWinComponents,
+        )
+
         Timber.tag(TAG).i(
-            "Tuning new container for Galgame '%s' (engine=%s, tier=%s, screen=%s, gpu=%s)",
+            "Tuning new container for Galgame '%s' (studio=%s, engine=%s, tier=%s, screen=%s, gpu=%s)",
             profile.title,
+            profile.studio.name,
             profile.engine.name,
             profile.verificationTier.name,
             profile.screenSize,
@@ -121,7 +136,9 @@ object GalgameContainerTuner {
         return containerData.copy(
             screenSize = profile.screenSize,
             envVars = envVars.toString(),
+            dxwrapper = resolvedDxWrapper,
             dxwrapperConfig = resolvedDxWrapperConfig,
+            wincomponents = mergedWinComponents,
             language = resolvedLanguage,
             wow64Mode = true,
             steamType = Container.STEAM_TYPE_HEADLESS,
@@ -133,6 +150,20 @@ object GalgameContainerTuner {
             touchscreenMode = profile.enableTouchscreenMode,
             gestureConfig = vnDefaultGestures().toJson(),
         )
+    }
+
+    /**
+     * Merges required engine wincomponents (e.g. `directshow=1`, `wmdecoder=1`, `xaudio=1`, `ddraw=1`)
+     * into Winlator's comma-separated `wincomponents` string.
+     */
+    fun mergeWinComponents(existing: String?, required: Map<String, String>): String {
+        val base = if (existing.isNullOrBlank()) Container.DEFAULT_WINCOMPONENTS else existing
+        if (required.isEmpty()) return base
+        val kvs = KeyValueSet(base)
+        for ((name, value) in required) {
+            kvs.put(name, value)
+        }
+        return kvs.toString()
     }
 
     /**
@@ -151,6 +182,10 @@ object GalgameContainerTuner {
                 container.putExtra(EXTRA_GALDECK_ENGINE, profile.engine.name)
                 changed = true
             }
+            if (container.getExtra(EXTRA_GALDECK_STUDIO).isEmpty()) {
+                container.putExtra(EXTRA_GALDECK_STUDIO, profile.studio.name)
+                changed = true
+            }
             if (container.getExtra(EXTRA_GALDECK_TIER).isEmpty()) {
                 container.putExtra(EXTRA_GALDECK_TIER, profile.verificationTier.name)
                 changed = true
@@ -164,6 +199,17 @@ object GalgameContainerTuner {
             if (!alreadyApplied) {
                 if (profile.enableGstreamerWorkaround && !container.isGstreamerWorkaround()) {
                     container.setGstreamerWorkaround(true)
+                    changed = true
+                }
+                if (profile.engine.requiredWinComponents.isNotEmpty()) {
+                    val merged = mergeWinComponents(container.winComponents, profile.engine.requiredWinComponents)
+                    if (merged != container.winComponents) {
+                        container.winComponents = merged
+                        changed = true
+                    }
+                }
+                if (profile.engine.preferWineD3dForLegacyDDraw && !container.dxWrapper.equals("wined3d", ignoreCase = true)) {
+                    container.dxWrapper = "wined3d"
                     changed = true
                 }
                 if (profile.enableTouchscreenMode && !container.isTouchscreenMode()) {

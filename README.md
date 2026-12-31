@@ -19,16 +19,17 @@
 
 ---
 
-## 二、验证基准单元（Two-Stage Benchmark Strategy）
+## 二、验证基准与厂牌全覆盖矩阵（v0.2.0）
 
 1. **Unit 0（最基础单元）：《千恋\*万花》（Senren\*Banka，Steam AppID `1144400`）**
    - 柚子社 **32 位 KrkrZ + 加密 `.xp3` + M2 PSB/E-mote (`PSBFile.dll`) + `krmovie.dll`**。
-   - 专属修复：[STEAM_1144400.kt](app/src/main/java/app/gamenative/gamefixes/STEAM_1144400.kt) + [GalgameCjkFontFix.kt](app/src/main/java/app/gamenative/galgame/GalgameCjkFontFix.kt)。
-2. **Unit 1（通用可行性验证单元）：《亚托莉 -My Dear Moments-》（ATRI，Steam AppID `1230140`）**
+2. **Unit 1（跨厂牌可行性验证单元）：《亚托莉 -My Dear Moments-》（ATRI，Steam AppID `1230140`）**
    - Frontwing × Makura **32 位 KrkrZ 1.2.0.3 + `.xp3` + M2 `.ks.scn` + Opus 语音 + DirectShow OP/ED**。
-   - 复用完全相同的通用 `GalgameProfileFix` 流水线（[STEAM_1230140.kt](app/src/main/java/app/gamenative/gamefixes/STEAM_1230140.kt)），用于验证方案跨作品零定制的可行性。
-3. **自动扩展到更多 Galgame**：
-   - [GalgameEngine.kt](app/src/main/java/app/gamenative/galgame/GalgameEngine.kt) 自动扫描已安装游戏目录中的 `.xp3`、`PSBFile.dll`、`.pfs`（Artemis）、`SiglusEngine.exe`（Key 社）、`.rpa`（Ren'Py）、CatSystem2、BGI 特征，自动下发 CJK 字体链接、1280×720 画布、GStreamer 视频修复与 VN 触控预设。
+3. **柚子社（YUZUSOFT / YUZUSOFTSOUR）全覆盖（6/6 款 Steam + 自定义目录自动识别）**：
+   - 全量支持《千恋\*万花》《魔女的夜宴》《RIDDLE JOKER》《星光咖啡馆与死神之蝶》《DRACU-RIOT!》《PARQUET》，并自动识别非 Steam/新作（如《天使☆騒々 RE-BOOT!》《Limelight Lemonade Jam》）的 KrkrZ 特征。
+4. **Key 社（VISUAL ARTS / Key）全覆盖（19/19 款 Steam + 四代引擎全覆盖）**：
+   - 完整覆盖 `CLANNAD` / `Side Stories` / `智代 After` / `Little Busters!` / `planetarian (原版 / HD / 雪圈球)` / `Harmonia (原版 / Full HD)` / `Summer Pockets (原版 / REFLECTION BLUE)` / `Rewrite+` / `Harvest festa!` / `LOOPERS` / `星之终途` / `LUNARiA` / `Kanon` / `AIR` / `KOUSAI TOSHI`；
+   - 按引擎精准自动启用 `directshow=1`、`wmdecoder=1`、`xaudio=1`、`directmusic=1`、`ddraw=1`、`vcrun*` 与 `PROTON_MEDIA_USE_GST=1`，并对经典 RealLive 自动启用 `wined3d` 防 DirectDraw 闪烁。完整清单见 [docs/STUDIO_COVERAGE.md](docs/STUDIO_COVERAGE.md)。
 
 ---
 
