@@ -8,6 +8,7 @@ import app.gamenative.MainActivity
 import app.gamenative.PrefManager
 import app.gamenative.data.GameSource
 import app.gamenative.display.GamescopeSettings
+import app.gamenative.galgame.GalgameContainerTuner
 import app.gamenative.neuralscale.NeuralscaleSettings
 import app.gamenative.enums.Marker
 import app.gamenative.html5.Html5OptInService
@@ -1404,6 +1405,18 @@ object ContainerUtils {
                 ev.put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1")
                 containerData = containerData.copy(envVars = ev.toString())
             }
+        }
+
+        // GalDeck: auto-tune newly created containers for known & detected Galgames (e.g. Senren*Banka, ATRI).
+        if (customConfig == null) {
+            val galGameId = runCatching { extractGameIdFromContainerId(appId).toString() }.getOrNull()
+            val galInstallDir = getADrivePath(drives)
+            containerData = GalgameContainerTuner.applyDefaultsIfGalgame(
+                gameSource = gameSource,
+                gameId = galGameId,
+                installDirPath = galInstallDir,
+                containerData = containerData,
+            )
         }
 
         // If custom config is provided, just apply it and return

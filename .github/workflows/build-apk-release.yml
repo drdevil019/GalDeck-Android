@@ -1,0 +1,168 @@
+name: Build & Release GalDeck Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add 8 GB swap for Gradle & R8
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile.ci
+          sudo chmod 600 /mnt/swapfile.ci
+          sudo mkswap /mnt/swapfile.ci
+          sudo swapon /mnt/swapfile.ci
+          free -m
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK Build Tools, CMake, and NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --install "build-tools;34.0.0" "cmake;3.22.1" "ndk;27.3.13750724"
+
+      - name: Configure local.properties
+        run: |
+          cat <<EOF > local.properties
+          POSTHOG_API_KEY=
+          POSTHOG_HOST=
+          REVENUECAT_API_KEY=
+          STEAMGRIDDB_API_KEY=
+          CLOUD_PROJECT_NUMBER=
+          EOF
+
+      - name: Run GalDeck & GameFixes unit tests
+        run: |
+          ./gradlew :app:testLegacyDebugUnitTest \
+            --tests "app.gamenative.galgame.*" \
+            --tests "app.gamenative.gamefixes.GameFixesRegistryTest" \
+            --no-daemon
+
+      - name: Build universal release AAB (legacy flavor for Android 8-16 compatibility)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        run: |
+          ./gradlew :app:bundleLegacyRelease --no-daemon
+          df -h /
+          free -m
+
+      - name: Extract and sign standalone universal APK
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GALDECK_KEYSTORE_B64: ${{ secrets.GALDECK_KEYSTORE_B64 }}
+          GALDECK_KEY_ALIAS: ${{ secrets.GALDECK_KEY_ALIAS }}
+          GALDECK_KEY_PASS: ${{ secrets.GALDECK_KEY_PASS }}
+          GALDECK_STORE_PASS: ${{ secrets.GALDECK_STORE_PASS }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            TAG="v0.1.0-dev-${GITHUB_SHA::7}"
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          APK_NAME="GalDeck-Android-${TAG}.apk"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+
+          java -Xmx3g -jar tools/bundletool-all-1.17.2.jar build-apks \
+            --bundle=app/build/outputs/bundle/legacyRelease/app-legacy-release.aab \
+            --output=galdeck-release.apks \
+            --mode=universal
+          unzip -o galdeck-release.apks universal.apk
+          rm -f galdeck-release.apks
+
+          mkdir -p /tmp/galdeck-sign
+          if [ -n "$GALDECK_KEYSTORE_B64" ]; then
+            echo "$GALDECK_KEYSTORE_B64" | base64 --decode > /tmp/galdeck-sign/release.jks
+            ALIAS="$GALDECK_KEY_ALIAS"
+            SPASS="$GALDECK_STORE_PASS"
+            KPASS="$GALDECK_KEY_PASS"
+          else
+            ALIAS="galdeck-experimental"
+            SPASS="galdeck-v0-experimental"
+            KPASS="galdeck-v0-experimental"
+            keytool -genkeypair -v \
+              -keystore /tmp/galdeck-sign/release.jks \
+              -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$SPASS" -keypass "$KPASS" \
+              -dname "CN=GalDeck Experimental, OU=GalDeck, O=drdevil019, L=NA, ST=NA, C=US"
+          fi
+
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$SDK_ROOT/build-tools/34.0.0/apksigner"
+          "$APKSIGNER" sign \
+            --ks /tmp/galdeck-sign/release.jks \
+            --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$SPASS" \
+            --key-pass "pass:$KPASS" \
+            --out "$APK_NAME" \
+            universal.apk
+          rm -f universal.apk
+          "$APKSIGNER" verify --verbose "$APK_NAME"
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
+          ls -lh "$APK_NAME" SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}
+          path: |
+            ${{ env.APK_NAME }}
+            SHA256SUMS.txt
+
+      - name: Publish GitHub Release on v* tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "GalDeck Android ${{ github.ref_name }} (Experimental)"
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            ## GalDeck Android `${{ github.ref_name }}` — Experimental Build
+
+            面向 Android（ARM64，Android 8.0+）的 **Steam Galgame / 视觉小说 Proton-Wine + Box64/FEX 本地容器客户端** 试验版。
+
+            ### 下载安装包
+            - **`${{ env.APK_NAME }}`** — 完整通用签名安装包（含 `:ubuntufs` 根文件系统，独立包名 `com.galdeck.android`，下载后可直接在 Android 手机安装）。
+            - **`SHA256SUMS.txt`** — 安装包 SHA-256 校验值。
+
+            ### 本版核心能力（Unit 0 & Unit 1 验证基线）
+            - **Steam 账号登录 + SteamPipe 正版直下 + Steam Cloud（UFS）双向云存档**；
+            - **Unit 0 基础单元《千恋\*万花》（AppID `1144400`）** 与 **Unit 1 验证单元《亚托莉 -My Dear Moments-》（AppID `1230140`）** 专属 `KrkrZ` 容器调优；
+            - **CJK 中/日文字体自动链接与 Wine 注册表防乱码**（`GalgameCjkFontFix`）；
+            - **Galgame 直触手势 + 右上角可折叠 `VN` 快捷悬浮条**（快进 / 自动 / 履历 / 右键菜单 / 隐藏 / ESC）。
+
+            > 完整测试步骤见 [`docs/VERIFICATION_PLAN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/VERIFICATION_PLAN.md)。
+          files: |
+            ${{ env.APK_NAME }}
+            SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

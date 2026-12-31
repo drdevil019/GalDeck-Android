@@ -1,138 +1,58 @@
-<div align="center">
+# GalDeck Android (`v0.x` Experimental)
 
-# GameNative
+> **Steam Galgame / 视觉小说 Android 本地 Wine 容器客户端** — 采用「仿 DroidDeck Steam 掌机体验 + 成熟 Android Proton-Wine / Box64 / FEX 容器内核」路线，直接运行 Steam 正版直下的未修改 Windows Galgame 本体并支持 **Steam Cloud（UFS）双向云存档**。
 
-**Play the PC games you already own — from Steam, Epic and GOG — on your Android device, with cloud saves.**
-
-<a href="https://trendshift.io/repositories/14497" target="_blank"><img src="https://trendshift.io/api/badge/repositories/14497" alt="utkarshdalal%2FGameNative | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-
-<a href="https://www.star-history.com/utkarshdalal/gamenative">
- <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=utkarshdalal/GameNative&theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=utkarshdalal/GameNative" />
-  <img alt="Star History Rank" src="https://api.star-history.com/badge?repo=utkarshdalal/GameNative" />
- </picture>
-</a>
-
-[![GitHub Release](https://img.shields.io/github/v/release/utkarshdalal/GameNative?style=flat-square&logo=github&label=latest)](https://github.com/utkarshdalal/GameNative/releases/latest)
-[![GitHub stars](https://img.shields.io/github/stars/utkarshdalal/GameNative?style=flat-square&logo=github&color=ffd700)](https://github.com/utkarshdalal/GameNative/stargazers)
-[![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2F2hKv4VfZfE%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&style=flat-square&logo=discord&logoColor=white&label=discord&color=5865F2&suffix=%20members)](https://discord.gg/2hKv4VfZfE)
-[![License](https://img.shields.io/badge/license-GPL%203.0-blue?style=flat-square)](https://github.com/utkarshdalal/GameNative/blob/master/LICENSE)
-[![Membership](https://img.shields.io/badge/ko--fi-membership-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/gamenative)
-
-[**Download**](https://github.com/utkarshdalal/GameNative/releases/download/v1.4.2/gamenative-v1.4.2.apk) · [**Discord**](https://discord.gg/2hKv4VfZfE) · [**Become a member**](https://ko-fi.com/gamenative)
-
-<video src="https://github.com/user-attachments/assets/95b5397b-908a-44ef-a10a-dac7723580b0" autoplay loop muted playsinline width="100%"></video>
-
-</div>
+[![Build & Release APK](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-apk-release.yml/badge.svg)](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-apk-release.yml)
+![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(ARM64)-3DDC84)
+![Runtime](https://img.shields.io/badge/Runtime-Proton--Wine%20%7C%20WoW64%20%7C%20Box64%20%7C%20FEX-FF6B9E)
+![License](https://img.shields.io/badge/License-GPL--3.0-blue)
 
 ---
 
-GameNative lets you run the PC games in your Steam, Epic and GOG libraries directly on Android — no streaming required. Your saves sync to the cloud, so you can stop on your PC and keep going on your phone.
+## 一、为什么选择 Wine 容器路线（而不是手机端逐个重写 Galgame 引擎）？
 
-It's still early. Not every game runs yet, and some need tweaking to play well, but the community is constantly finding and sharing configs that work — and these get applied automatically. You can see if anyone has tried running your game successfully at https://gamenative.app/compatibility.
-
-## What you get
-
-- Play games you actually own on Steam, Epic, GOG and Amazon
-- Cloud saves that carry over between your PC and your phone
-- Automatically applied known configs, so many games just work out of the box with no tweaking required
-- Controller and touch support, with a custom control editor and on-screen HUD
-- Steam DLC, workshop and branch support
-- Active support over Discord if you need help getting a game running
-- Optimize: games tuned to your device (members)
-- AI help that finds and fixes what's stopping a game from running (members)
-
-## Demo
-
-[TechDweeb](https://www.youtube.com/@TechDweeb) walks through setting up GameNative on an Android handheld in a couple of minutes:
-
-<div align="center">
-
-<a href="https://youtu.be/QqIChmAu2_A?si=Ha6xzTQXZA2H8HUN&t=53" target="_blank"><img src="https://github.com/user-attachments/assets/6957e3a1-34ac-41f5-b558-0f1868dbf3d4" alt="Youtube Video" /></a>
-
-</div>
-
-## How to use
-
-1. Download the latest release [here](https://downloads.gamenative.app/releases/1.4.2/gamenative-v1.4.2.apk)
-2. Install the APK on your Android device
-3. Log in to your Steam account
-4. Install your game
-5. Hit play and enjoy
-
-## Support
-
-The fastest way to get help is the [Discord server](https://discord.gg/2hKv4VfZfE) — we're 35k+ strong and someone's usually around.
-
-Please **don't** open issues on GitHub; they're closed automatically. Bring it to Discord instead.
-
-[**Become a member**](https://ko-fi.com/gamenative) to get Optimize, AI help and early access builds.
-
-Questions about paid features, or tuning games yourself? See the [FAQ](FAQ.md).
-
-## Contributing
-
-Want to help out? Message us to get into the **#development** channel on [Discord](https://discord.gg/2hKv4VfZfE), or open a thread there. Things we're currently looking for help with live on our [Trello board](https://trello.com/b/vGRkFoAM/open-source-board).
-
-### Fix a game that doesn't work
-
-Every night we publish the list of games that don't run in GameNative, built from real usage data, at [GameNative/gamenative-compat](https://github.com/GameNative/gamenative-compat). Each broken game has [an open issue](https://github.com/GameNative/gamenative-compat/issues?q=is%3Aopen+label%3Adoes-not-work) with the numbers behind it: how many players hit it, what they report, whether the game window ever renders.
-
-If you want to take one on:
-
-1. Pick a game from the list and open its issue. Check the comments to see whether someone is already on it, then leave a comment saying you are taking it.
-2. Work out why it fails. Most fixes land in this repo, in [proton-wine](https://github.com/GameNative/proton-wine), in [FEX](https://github.com/GameNative/FEX), in the GPU driver wrappers or in the per-game config.
-3. Open a pull request in the right repo, then comment on the game's issue with a link to it. Once the fix ships and players start getting the game to run, the issue closes itself.
-
-Own a broken game and want to donate a key so someone can fix it? Email [support@gamenative.app](mailto:support@gamenative.app).
-
-### Building
-
-Most of the time you don't need this — if you just want to play, grab the release above. This is for contributors.
-
-1. After cloning, fetch the submodules (the vendored leveldb and snappy-java are built from them):
-   ```sh
-   git submodule update --init --recursive
-   ```
-2. Build it like any normal Android Studio project. Ask on Discord if you get stuck.
-3. **SteamGridDB API key (optional):** to pull game artwork for custom games, add your key to `local.properties`:
-   ```properties
-   STEAMGRIDDB_API_KEY=your_api_key_here
-   ```
-   You can get one from your [SteamGridDB preferences](https://www.steamgriddb.com/profile/preferences). Without it everything still works — it just won't fetch images.
-
-## Analytics & privacy
-
-GameNative uses [PostHog](https://posthog.com) for anonymous analytics. No personal information is ever collected — no names, emails, IPs or device identifiers.
-
-**Always collected**, to improve game compatibility:
-- Game launch, close and exit events (game name, store, session length, average FPS, container config)
-- Game install, cancel and uninstall events
-
-This is how we figure out which games work, how well they run, and which configs to apply automatically for the next person. It can't identify you.
-
-**Optional**, and switchable under *Settings → Info → Usage Analytics*:
-- Feature usage (on-screen keyboard, controller, HUD, control editor)
-- Login success/failure events
-- Recommendation interactions
-- App lifecycle events (foreground/background)
-- Cloud sync events
-
-The full [Privacy Policy](PrivacyPolicy/README.md) has the details.
-
-## Sponsors
-
-GameNative is sponsored by [CodeRabbit](https://coderabbit.link/gnative).
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=utkarshdalal/GameNative&type=Date&theme=dark)](https://star-history.dera.page/#utkarshdalal/GameNative&Date)
-
-## License
-
-[GPL 3.0](https://github.com/utkarshdalal/GameNative/blob/master/LICENSE).
-
-See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) for attributions, copyleft source offers, and notices about third-party and proprietary components bundled with the app.
+| 痛点 | 原生重写/移植引擎路线 | GalDeck（Proton-Wine + Box64/FEX 容器路线） |
+| :--- | :--- | :--- |
+| **Steam 正版未修改包（如《千恋\*万花》/《ATRI》）** | ❌ 卡在厂商 `.xp3` 加密 + M2 闭源 `PSBFile.dll` / `emoteplayer.dll` / `krmovie.dll`，必须依赖民间魔改补丁 | ✅ **直接运行原版 32 位 `.exe` 与全部 Windows 原生 DLL**，画面、动态立绘、配音、OP 视频、UI 100% 还原 PC |
+| **跨作品与多引擎扩展** | ❌ KrkrZ / Artemis / Siglus / CatSystem2 / BGI / Unity 共 20+ 闭源引擎，逐一移植无底洞 | ✅ 一次打通通用底座，自动覆盖 Steam 绝大部分 Windows 2D 视觉小说 |
+| **Steam Cloud 云存档 PC 互通** | ❌ 开源/自研引擎存档格式与 PC 原版不一致，易导致回传 PC 无法读档 | ✅ **100% 二进制原版存档直写**，手机与 PC 无缝接力 |
 
 ---
 
-**Disclaimer:** This software is meant for playing games that you legally own. Don't use it for piracy or anything else illegal. The maintainer takes no responsibility for misuse.
+## 二、验证基准单元（Two-Stage Benchmark Strategy）
+
+1. **Unit 0（最基础单元）：《千恋\*万花》（Senren\*Banka，Steam AppID `1144400`）**
+   - 柚子社 **32 位 KrkrZ + 加密 `.xp3` + M2 PSB/E-mote (`PSBFile.dll`) + `krmovie.dll`**。
+   - 专属修复：[STEAM_1144400.kt](app/src/main/java/app/gamenative/gamefixes/STEAM_1144400.kt) + [GalgameCjkFontFix.kt](app/src/main/java/app/gamenative/galgame/GalgameCjkFontFix.kt)。
+2. **Unit 1（通用可行性验证单元）：《亚托莉 -My Dear Moments-》（ATRI，Steam AppID `1230140`）**
+   - Frontwing × Makura **32 位 KrkrZ 1.2.0.3 + `.xp3` + M2 `.ks.scn` + Opus 语音 + DirectShow OP/ED**。
+   - 复用完全相同的通用 `GalgameProfileFix` 流水线（[STEAM_1230140.kt](app/src/main/java/app/gamenative/gamefixes/STEAM_1230140.kt)），用于验证方案跨作品零定制的可行性。
+3. **自动扩展到更多 Galgame**：
+   - [GalgameEngine.kt](app/src/main/java/app/gamenative/galgame/GalgameEngine.kt) 自动扫描已安装游戏目录中的 `.xp3`、`PSBFile.dll`、`.pfs`（Artemis）、`SiglusEngine.exe`（Key 社）、`.rpa`（Ren'Py）、CatSystem2、BGI 特征，自动下发 CJK 字体链接、1280×720 画布、GStreamer 视频修复与 VN 触控预设。
+
+---
+
+## 三、GalDeck 针对 Galgame 的专项工程适配
+
+- **CJK 中/日文字体自动链接与注册表防乱码 (`GalgameCjkFontFix`)**：自动探测 Android 系统 CJK 字体（`NotoSansCJK-Regular.ttc` / `DroidSansFallback.ttf` / `HarmonyOS_Sans_SC.ttf` / `MiSansVF.ttf`），链接进 Wine `drive_c/windows/Fonts`，并写入 `system.reg` 的 `FontSubstitutes` 与 `FontLink\SystemLink`（映射 `MS Gothic` / `Meiryo` / `Yu Gothic` / `SimSun` / `Microsoft YaHei` 等），根治 Wine 跑 Galgame 常见的 `□□□` 方块乱码，且不覆盖用户自定义注册表项。
+- **Galgame 专属容器自动调优 (`GalgameContainerTuner`)**：新建或启动 Galgame 容器时自动配置 `1280x720` 清晰 16:9 画布、`wow64Mode = true`、`STEAM_TYPE_HEADLESS`（跳过极易闪退的 PC CEF Steam 客户端，同时保留 Steamworks 与 Steam Cloud）、`gstreamerWorkaround = true`、`zh_CN.utf8` / `schinese`、`BOX64_DYNAREC_SAFEFLAGS=2`、`BOX64_DYNAREC_STRONGMEM=1`。
+- **手机端 Galgame 直触手势 + 可折叠悬浮条 (`GalgameTouchBarOverlay`)**：
+  - 默认开启直触点选（单击=左键推进/选项、双指轻点/长按=右键菜单或隐藏对话框、捏合=滚轮履历、三指轻点=软键盘、三指长按=ESC）；
+  - 右上角提供极简可折叠 `VN` 胶囊，一键呼出 **快进（Ctrl 锁定，退出自动释放防卡键）/ 自动（A）/ 履历（滚轮上）/ 右键菜单 / 隐藏（Space）/ ESC**。
+
+---
+
+## 四、下载安装与真机验证
+
+1. 前往本仓库 **[Releases](https://github.com/drdevil019/GalDeck-Android/releases)** 下载最新 `v0.x` 的 **`GalDeck-Android-v0.x.x.apk`** 直接安装到 Android 手机（ARM64，Android 8.0+，独立包名 `com.galdeck.android`）。
+2. 首次打开登录你的 Steam 账号（支持扫码 / 账密 + Steam Guard），允许应用按需拉取 Proton-Wine / Box64 / FEX 容器基础镜像。
+3. 详细的两阶段验证清单见 [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md)。
+4. 阶段二（纯血鸿蒙 NEXT `.hap` 扩展规划）见 [docs/HARMONYOS_ROADMAP.md](docs/HARMONYOS_ROADMAP.md)。
+
+---
+
+## 五、开源协议与上游致谢
+
+- 本项目遵循 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 开源发布。
+- 本项目的 Android Bionic Proton-Wine / Box64 / FEX-Emu / XServer / JavaSteam 底层容器框架基于优秀的开源项目 **[utkarshdalal/GameNative](https://github.com/utkarshdalal/GameNative)**（GPL-3.0）及 **[brunodev85/winlator](https://github.com/brunodev85/winlator)** / **Wine** / **Box64** / **FEX-Emu** 构建，完整第三方开源声明见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)。
+- 本项目仅提供兼容运行容器与正版 Steam 账号接入工具，不包含或分发任何游戏资源文件或破解补丁。

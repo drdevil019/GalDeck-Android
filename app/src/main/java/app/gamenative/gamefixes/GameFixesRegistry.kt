@@ -2,6 +2,8 @@ package app.gamenative.gamefixes
 
 import android.content.Context
 import app.gamenative.data.GameSource
+import app.gamenative.galgame.GalgameCatalog
+import app.gamenative.galgame.GalgameProfileFix
 import app.gamenative.utils.ContainerUtils
 import app.gamenative.utils.CustomGameScanner
 import app.gamenative.service.gog.GOGConstants
@@ -44,6 +46,8 @@ object GameFixesRegistry {
         STEAM_Fix_595520,
         STEAM_Fix_658920,
         STEAM_Fix_752580,
+        STEAM_Fix_1144400,
+        STEAM_Fix_1230140,
         STEAM_Fix_1293830,
         STEAM_Fix_1637320,
         STEAM_Fix_1962700,
@@ -82,9 +86,22 @@ object GameFixesRegistry {
             else -> gameId
         }
         Timber.i("GameFixesRegistry: Applying fixes for game: $source $catalogId if available")
-        val fix = fixesProvider()[source to catalogId] ?: return
+        val fix = fixesProvider()[source to catalogId]
         val (installPath, installPathWindows) = resolvePaths(context, source, gameId, appId, container) ?: return
-        fix.apply(context, catalogId, installPath, installPathWindows, container)
+        if (fix != null) {
+            fix.apply(context, catalogId, installPath, installPathWindows, container)
+            return
+        }
+        // Automatic GalDeck fallback for any installed Visual Novel detected by engine signature.
+        val autoGalgameProfile = GalgameCatalog.resolveProfile(source, catalogId, installPath) ?: return
+        Timber.i(
+            "GameFixesRegistry: Auto-applying GalDeck profile '%s' (%s) for %s %s",
+            autoGalgameProfile.title,
+            autoGalgameProfile.engine.name,
+            source,
+            catalogId,
+        )
+        GalgameProfileFix(autoGalgameProfile).apply(context, catalogId, installPath, installPathWindows, container)
     }
 
     private fun resolvePaths(

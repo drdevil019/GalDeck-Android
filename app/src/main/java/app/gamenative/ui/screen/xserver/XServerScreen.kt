@@ -3303,6 +3303,14 @@ fun XServerScreen(
             }
         }
 
+        // GalDeck collapsible Visual Novel quick-control HUD (Skip/Auto/Backlog/Right-Click/Hide/ESC)
+        app.gamenative.galgame.GalgameTouchBarOverlay(
+            appId = appId,
+            container = container,
+            xServerProvider = { ui.xServerView?.getxServer() },
+            visible = !ui.showQuickMenu && !ui.isEditMode && !ui.showElementEditor && !ui.keepPausedForEditor,
+        )
+
         // Floating toolbar for edit mode (always visible in edit mode)
         if (ui.isEditMode && ui.areControlsVisible) {
             EditModeToolbar(

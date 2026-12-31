@@ -1,5 +1,10 @@
 # Third-Party Notices
 
+GalDeck Android is a GPL-3.0 Visual Novel / Galgame derivative built upon
+[utkarshdalal/GameNative](https://github.com/utkarshdalal/GameNative) (GPL-3.0)
+and the broader open-source Winlator / Proton-Wine / Box64 / FEX-Emu / JavaSteam
+ecosystem. All upstream copyright notices and GPL-3.0 obligations are preserved.
+
 This file contains notices for third-party assets and libraries used in this project.
 
 ---
