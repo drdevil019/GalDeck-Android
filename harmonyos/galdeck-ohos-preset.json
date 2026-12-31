@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "project": "GalDeck-OHOS-Overlay",
+  "targetDevices": {
+    "matePadPro2025": {
+      "role": "primary_dev_and_verification",
+      "soc": "Kirin T92 / T92A",
+      "gpu": "Maleoon 920",
+      "vulkan": "1.3.309 (robustness2 + dynamicRendering)",
+      "deviceType": "tablet",
+      "processBackend": "ncp",
+      "recommendedD3dBackend": "dxvk_modern_2_6",
+      "legacyFallbackD3dBackend": "dxvk_legacy",
+      "supportsHotDllReplace": true
+    },
+    "mate80ProMax": {
+      "role": "target_phone",
+      "soc": "Kirin 9030 Pro (16GB RAM)",
+      "gpu": "Maleoon 935",
+      "vulkan": "1.3+ (D3D12 passthrough + BC4/5/7 fixes)",
+      "deviceType": "phone",
+      "processBackend": "phone-fork",
+      "virglMode": "in-process-thread",
+      "recommendedD3dBackend": "dxvk_modern_2_6",
+      "legacyFallbackD3dBackend": "dxvk_legacy",
+      "signingRedLines": {
+        "profileType": "debug",
+        "forbiddenProfileTypes": ["release", "internaltesting"],
+        "requiredRestrictedAcl": [
+          "ohos.permission.kernel.ALLOW_WRITABLE_CODE_MEMORY"
+        ],
+        "optionalPrunePermissionsIfMissingFromProfile": [
+          "ohos.permission.READ_PASTEBOARD"
+        ],
+        "expectedColdBootMarkers": [
+          "mode=phone-fork",
+          "[WX-MPROTECT] ... jit_rc=0 first=OK",
+          "wineboot durable completion verified"
+        ]
+      }
+    }
+  },
+  "recommendedUpstreamBases": {
+    "primary": {
+      "repo": "https://github.com/yifengling0/VintagePomeloPro",
+      "branch": "main",
+      "minVersion": "2.0.2 / rc-2.2.7",
+      "wineArch": "aarch64 (ARM64 native Wine + FEX ARM64EC/WOW64)",
+      "requiredLlvmMingw": ">= 20260826 (with obj.arm64ec libc++.a)",
+      "keepD3d12Arch": "x86_64"
+    },
+    "fallback": {
+      "repo": "https://github.com/winehua/WineHua",
+      "branch": "master",
+      "minVersion": "rc-1.0.32",
+      "wineArch": "x86_64 musl Wine + ARM64 box64.so",
+      "buildFlags": "NATIVE_ARCH=arm64-v8a BUILD_WINE_MONO=0"
+    }
+  },
+  "galgameBenchmarkUnits": [
+    {
+      "unit": "Unit 0 (Baseline)",
+      "steamAppId": "1144400",
+      "title": "Senren*Banka (千恋＊万花)",
+      "engine": "KIRIKIRI_Z",
+      "arch": "i386 (32-bit WoW64)",
+      "screenSize": "1280x720",
+      "env": {
+        "LANG": "zh_CN.UTF-8",
+        "LC_ALL": "zh_CN.utf8",
+        "BOX64_DYNAREC_SAFEFLAGS": "2",
+        "BOX64_DYNAREC_STRONGMEM": "1"
+      },
+      "notes": "Verify encrypted .xp3, M2 PSBFile.dll sprites, krmovie.dll OP video, CJK text, and Steam Cloud sync."
+    },
+    {
+      "unit": "Unit 1 (Feasibility Validation)",
+      "steamAppId": "1230140",
+      "title": "ATRI -My Dear Moments- (亚托莉)",
+      "engine": "KIRIKIRI_Z",
+      "arch": "i386 (32-bit WoW64)",
+      "screenSize": "1280x720",
+      "env": {
+        "LANG": "zh_CN.UTF-8",
+        "LC_ALL": "zh_CN.utf8",
+        "BOX64_DYNAREC_SAFEFLAGS": "2",
+        "BOX64_DYNAREC_STRONGMEM": "1"
+      },
+      "notes": "Zero game-specific code path validation: KrkrZ 1.2.0.3, Opus voices, OP/ED video, multi-language toggle, Steam Cloud sync."
+    }
+  ],
+  "wineCjkFontSubstitutes": {
+    "targetFace": "HarmonyOS Sans SC",
+    "targetFile": "HarmonyOS_Sans_SC.ttf",
+    "aliases": [
+      "MS Gothic",
+      "MS PGothic",
+      "MS UI Gothic",
+      "MS Mincho",
+      "MS PMincho",
+      "Meiryo",
+      "Meiryo UI",
+      "Yu Gothic",
+      "Yu Gothic UI",
+      "SimSun",
+      "NSimSun",
+      "SimHei",
+      "Microsoft YaHei",
+      "Microsoft YaHei UI",
+      "PMingLiU",
+      "MingLiU",
+      "MS Shell Dlg",
+      "MS Shell Dlg 2"
+    ]
+  }
+}

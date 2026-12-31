@@ -9,6 +9,7 @@ import app.gamenative.PrefManager
 import app.gamenative.data.GameSource
 import app.gamenative.display.GamescopeSettings
 import app.gamenative.galgame.GalgameContainerTuner
+import app.gamenative.galgame.GalgameHardwareAdvisor
 import app.gamenative.neuralscale.NeuralscaleSettings
 import app.gamenative.enums.Marker
 import app.gamenative.html5.Html5OptInService
@@ -124,13 +125,15 @@ object ContainerUtils {
         } else {
             DefaultVersion.VARIANT = Container.BIONIC
             DefaultVersion.WINE_VERSION = "proton-12.0-3-arm64ec-12"
-            // An Adreno that reaches here runs the device's system driver, which DXVK 3 does not support.
+            // Non-Turnip GPUs (including Huawei Maleoon 910/920/935 and Kirin Mali) cannot rely on
+            // upstream DXVK 3.x extensions; pick the GPU-verified safe DXVK tier instead.
             val systemDriver = GPUInformation.isAdrenoGPU(context)
+            val gpuProfile = GalgameHardwareAdvisor.classify(context)
             DefaultVersion.DEFAULT_GRAPHICS_DRIVER = if (systemDriver) "Wrapper" else "Wrapper-gamenative"
-            DefaultVersion.DXVK_BUNDLED = "async-1.10.3"
-            DefaultVersion.DXVK = if (systemDriver) DefaultVersion.DXVK_BUNDLED else DXVK_DEFAULT
+            DefaultVersion.DXVK_BUNDLED = if (systemDriver) "async-1.10.3" else gpuProfile.recommendedDxvkVersion
+            DefaultVersion.DXVK = DefaultVersion.DXVK_BUNDLED
             DefaultVersion.STEAM_TYPE = Container.STEAM_TYPE_HEADLESS
-            DefaultVersion.ASYNC_CACHE = if (systemDriver) "0" else "1"
+            DefaultVersion.ASYNC_CACHE = if (systemDriver) "0" else gpuProfile.asyncCache
         }
         DefaultVersion.DISPLAY_SERVER = Container.defaultDisplayServer(
             GPUInformation.getRenderer(context).orEmpty().contains("adreno", ignoreCase = true),
@@ -1407,15 +1410,18 @@ object ContainerUtils {
             }
         }
 
-        // GalDeck: auto-tune newly created containers for known & detected Galgames (e.g. Senren*Banka, ATRI).
+        // GalDeck: auto-tune newly created containers for known & detected Galgames (e.g. Senren*Banka, ATRI),
+        // including Huawei Maleoon / Kirin Mali / Adreno GPU-safe DXVK defaults.
         if (customConfig == null) {
             val galGameId = runCatching { extractGameIdFromContainerId(appId).toString() }.getOrNull()
             val galInstallDir = getADrivePath(drives)
+            val galGpuProfile = runCatching { GalgameHardwareAdvisor.classify(context) }.getOrNull()
             containerData = GalgameContainerTuner.applyDefaultsIfGalgame(
                 gameSource = gameSource,
                 gameId = galGameId,
                 installDirPath = galInstallDir,
                 containerData = containerData,
+                gpuProfile = galGpuProfile,
             )
         }
 

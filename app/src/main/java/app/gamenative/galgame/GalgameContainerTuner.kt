@@ -19,6 +19,7 @@ object GalgameContainerTuner {
     private const val TAG = "GalDeckTuner"
     const val EXTRA_GALDECK_ENGINE = "galdeck_engine"
     const val EXTRA_GALDECK_TIER = "galdeck_tier"
+    const val EXTRA_GALDECK_GPU_TIER = "galdeck_gpu_tier"
     const val EXTRA_GALDECK_PRESET_APPLIED = "galdeck_preset_applied"
 
     /**
@@ -57,21 +58,24 @@ object GalgameContainerTuner {
 
     /**
      * Called when creating a new container in [app.gamenative.utils.ContainerUtils].
-     * Returns an updated [ContainerData] when the title matches a known or detected Galgame.
+     * Returns an updated [ContainerData] when the title matches a known or detected Galgame,
+     * applying Huawei Maleoon / Kirin Mali / Adreno GPU-safe DXVK & ARM64EC Wine presets.
      */
     fun applyDefaultsIfGalgame(
         gameSource: GameSource,
         gameId: String?,
         installDirPath: String?,
         containerData: ContainerData,
+        gpuProfile: GalgameGpuProfile? = null,
     ): ContainerData {
         val profile = GalgameCatalog.resolveProfile(gameSource, gameId, installDirPath) ?: return containerData
-        return applyProfileToContainerData(profile, containerData)
+        return applyProfileToContainerData(profile, containerData, gpuProfile)
     }
 
     internal fun applyProfileToContainerData(
         profile: GalgameProfile,
         containerData: ContainerData,
+        gpuProfile: GalgameGpuProfile? = null,
     ): ContainerData {
         val envVars = EnvVars(containerData.envVars)
         for ((k, v) in profile.extraEnvVars) {
@@ -79,12 +83,35 @@ object GalgameContainerTuner {
                 envVars.put(k, v)
             }
         }
+        // Always ensure both LANG and LC_ALL are populated together (musl/Wine drops CJK strings if either is missing).
+        if (!envVars.has("LANG")) {
+            envVars.put("LANG", if (profile.preferredLocale.startsWith("zh_CN")) "zh_CN.UTF-8" else "en_US.UTF-8")
+        }
+        if (!envVars.has("LC_ALL")) {
+            envVars.put("LC_ALL", profile.preferredLocale)
+        }
+        gpuProfile?.extraEnvVars?.forEach { (k, v) ->
+            if (!envVars.has(k)) {
+                envVars.put(k, v)
+            }
+        }
+
+        val resolvedDxWrapperConfig = if (gpuProfile != null &&
+            (containerData.dxwrapper.equals("dxvk", ignoreCase = true) || containerData.dxwrapper.isBlank()) &&
+            (profile.engine.preferSafeD3d9 || GalgameHardwareAdvisor.isNonAdrenoUnsafeForDxvk3(gpuProfile.tier))
+        ) {
+            GalgameHardwareAdvisor.buildSafeDxvkConfig(gpuProfile, containerData.dxwrapperConfig)
+        } else {
+            containerData.dxwrapperConfig
+        }
+
         Timber.tag(TAG).i(
-            "Tuning new container for Galgame '%s' (engine=%s, tier=%s, screen=%s)",
+            "Tuning new container for Galgame '%s' (engine=%s, tier=%s, screen=%s, gpu=%s)",
             profile.title,
             profile.engine.name,
             profile.verificationTier.name,
             profile.screenSize,
+            gpuProfile?.tier?.shortLabel ?: "default",
         )
         val resolvedLanguage = if (containerData.language.isBlank() || containerData.language.equals("english", ignoreCase = true)) {
             profile.preferredSteamLanguage
@@ -94,11 +121,15 @@ object GalgameContainerTuner {
         return containerData.copy(
             screenSize = profile.screenSize,
             envVars = envVars.toString(),
+            dxwrapperConfig = resolvedDxWrapperConfig,
             language = resolvedLanguage,
             wow64Mode = true,
             steamType = Container.STEAM_TYPE_HEADLESS,
             box64Preset = Box86_64Preset.COMPATIBILITY,
             fexcorePreset = FEXCorePreset.INTERMEDIATE,
+            strictShaderMath = true,
+            csmt = true,
+            offScreenRenderingMode = "fbo",
             touchscreenMode = profile.enableTouchscreenMode,
             gestureConfig = vnDefaultGestures().toJson(),
         )
@@ -108,7 +139,11 @@ object GalgameContainerTuner {
      * Ensures runtime flags (`gstreamerWorkaround`, `LC_ALL`, `touchscreenMode`, and GalDeck metadata)
      * are initialized once on the live [Container] without overriding subsequent user changes.
      */
-    fun ensureRuntimeContainerTuning(container: Container, profile: GalgameProfile): Boolean {
+    fun ensureRuntimeContainerTuning(
+        container: Container,
+        profile: GalgameProfile,
+        gpuProfile: GalgameGpuProfile? = null,
+    ): Boolean {
         return try {
             var changed = false
 
@@ -118,6 +153,10 @@ object GalgameContainerTuner {
             }
             if (container.getExtra(EXTRA_GALDECK_TIER).isEmpty()) {
                 container.putExtra(EXTRA_GALDECK_TIER, profile.verificationTier.name)
+                changed = true
+            }
+            if (gpuProfile != null && container.getExtra(EXTRA_GALDECK_GPU_TIER).isEmpty()) {
+                container.putExtra(EXTRA_GALDECK_GPU_TIER, gpuProfile.tier.shortLabel)
                 changed = true
             }
 
@@ -145,6 +184,20 @@ object GalgameContainerTuner {
             val envVars = EnvVars(container.envVars)
             var envChanged = false
             for ((k, v) in profile.extraEnvVars) {
+                if (!envVars.has(k)) {
+                    envVars.put(k, v)
+                    envChanged = true
+                }
+            }
+            if (!envVars.has("LANG")) {
+                envVars.put("LANG", if (profile.preferredLocale.startsWith("zh_CN")) "zh_CN.UTF-8" else "en_US.UTF-8")
+                envChanged = true
+            }
+            if (!envVars.has("LC_ALL")) {
+                envVars.put("LC_ALL", profile.preferredLocale)
+                envChanged = true
+            }
+            gpuProfile?.extraEnvVars?.forEach { (k, v) ->
                 if (!envVars.has(k)) {
                     envVars.put(k, v)
                     envChanged = true
@@ -180,7 +233,8 @@ class GalgameProfileFix(
         installPathWindows: String,
         container: Container,
     ): Boolean {
-        val tuned = GalgameContainerTuner.ensureRuntimeContainerTuning(container, profile)
+        val gpuProfile = runCatching { GalgameHardwareAdvisor.classify(context) }.getOrNull()
+        val tuned = GalgameContainerTuner.ensureRuntimeContainerTuning(container, profile, gpuProfile)
         val fontsOk = cjkFontFix.apply(context, gameId, installPath, installPathWindows, container)
         return tuned && fontsOk
     }

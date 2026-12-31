@@ -60,6 +60,39 @@ class GalgameContainerTunerTest {
     }
 
     @Test
+    fun applyDefaultsIfGalgame_appliesHuaweiMaleoon910SafeDxvkAndStrictShaderMath() {
+        val maleoon910 = GalgameHardwareAdvisor.classifyFromMetadata(
+            renderer = "Maleoon 910",
+            manufacturer = "HUAWEI",
+        )
+        val base = ContainerData(
+            name = "ATRI",
+            screenSize = "1920x1080",
+            dxwrapper = "dxvk",
+            dxwrapperConfig = "version=3.2.1-gn2-1",
+            strictShaderMath = false,
+        )
+
+        val tuned = GalgameContainerTuner.applyDefaultsIfGalgame(
+            gameSource = GameSource.STEAM,
+            gameId = GalgameCatalog.STEAM_APP_ID_ATRI,
+            installDirPath = null,
+            containerData = base,
+            gpuProfile = maleoon910,
+        )
+
+        assertTrue(tuned.dxwrapperConfig.contains("version=async-1.10.3"))
+        assertTrue(tuned.dxwrapperConfig.contains("asyncCache=0"))
+        assertTrue(tuned.strictShaderMath)
+        assertTrue(tuned.csmt)
+        assertEquals("fbo", tuned.offScreenRenderingMode)
+        val env = EnvVars(tuned.envVars)
+        assertEquals("zh_CN.UTF-8", env.get("LANG"))
+        assertEquals("zh_CN.utf8", env.get("LC_ALL"))
+        assertEquals("0", env.get("DXVK_STATE_CACHE"))
+    }
+
+    @Test
     fun applyDefaultsIfGalgame_leavesNonGalgameUntouched() {
         val base = ContainerData(
             name = "Some 3D Game",

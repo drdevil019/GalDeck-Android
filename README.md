@@ -32,13 +32,15 @@
 
 ---
 
-## 三、GalDeck 针对 Galgame 的专项工程适配
+## 三、GalDeck 针对 Galgame 与华为设备的专项工程适配
 
-- **CJK 中/日文字体自动链接与注册表防乱码 (`GalgameCjkFontFix`)**：自动探测 Android 系统 CJK 字体（`NotoSansCJK-Regular.ttc` / `DroidSansFallback.ttf` / `HarmonyOS_Sans_SC.ttf` / `MiSansVF.ttf`），链接进 Wine `drive_c/windows/Fonts`，并写入 `system.reg` 的 `FontSubstitutes` 与 `FontLink\SystemLink`（映射 `MS Gothic` / `Meiryo` / `Yu Gothic` / `SimSun` / `Microsoft YaHei` 等），根治 Wine 跑 Galgame 常见的 `□□□` 方块乱码，且不覆盖用户自定义注册表项。
-- **Galgame 专属容器自动调优 (`GalgameContainerTuner`)**：新建或启动 Galgame 容器时自动配置 `1280x720` 清晰 16:9 画布、`wow64Mode = true`、`STEAM_TYPE_HEADLESS`（跳过极易闪退的 PC CEF Steam 客户端，同时保留 Steamworks 与 Steam Cloud）、`gstreamerWorkaround = true`、`zh_CN.utf8` / `schinese`、`BOX64_DYNAREC_SAFEFLAGS=2`、`BOX64_DYNAREC_STRONGMEM=1`。
+- **华为麒麟 / 马良（Maleoon）& Mali GPU 智能分级防黑屏 (`GalgameHardwareAdvisor`)**：
+  - 根治上游框架在非骁龙 GPU 上默认拉起不兼容 `DXVK 3.x` 的痛点：针对 **Maleoon 910**（麒麟 9000S/9010，无 `robustness2`）与 **麒麟 Mali（980/990/9000）** 自动锁定 `async-1.10.3` + `asyncCache=0` + `DXVK_STATE_CACHE=0`；针对 **Maleoon 920/935**（MatePad Pro 2025 / Mate 80 Pro Max）自动选用 `1.11.1-sarek` 并避开上游 DXVK 2.7+/3.x 扩展缺失雷区；详见 [docs/HUAWEI_GPU_TUNING.md](docs/HUAWEI_GPU_TUNING.md)。
+- **CJK 中/日文字体自动链接与沙箱防乱码 (`GalgameCjkFontFix`)**：自动探测 Android / 华为系统 CJK 字体（`NotoSansCJK-Regular.ttc` / `HarmonyOS_Sans_SC.ttf` / `HwChinese-Medium.ttf` / `DroidSansFallback.ttf` / `MiSansVF.ttf`），在 `symlink()` 受限沙箱下自动回退为安全拷贝，并写入 `system.reg` 的 `FontSubstitutes` 与 `FontLink\SystemLink`，同时确保 `LANG` + `LC_ALL` 双变量成对注入。
+- **Galgame 专属容器自动调优 (`GalgameContainerTuner`)**：新建或启动 Galgame 容器时自动配置 `1280x720` 清晰 16:9 画布、`wow64Mode = true`、`STEAM_TYPE_HEADLESS`（保留 Steam Cloud 并避开易崩 PC CEF Steam）、`gstreamerWorkaround = true`、`strictShaderMath = true`、`offScreenRenderingMode = "fbo"`、`zh_CN.utf8` / `schinese`、`BOX64_DYNAREC_SAFEFLAGS=2`、`BOX64_DYNAREC_STRONGMEM=1`。
 - **手机端 Galgame 直触手势 + 可折叠悬浮条 (`GalgameTouchBarOverlay`)**：
   - 默认开启直触点选（单击=左键推进/选项、双指轻点/长按=右键菜单或隐藏对话框、捏合=滚轮履历、三指轻点=软键盘、三指长按=ESC）；
-  - 右上角提供极简可折叠 `VN` 胶囊，一键呼出 **快进（Ctrl 锁定，退出自动释放防卡键）/ 自动（A）/ 履历（滚轮上）/ 右键菜单 / 隐藏（Space）/ ESC**。
+  - 右上角提供极简可折叠 `VN` 胶囊，展开后实时显示当前引擎与 GPU 档位标签（如 `KrkrZ·Maleoon935`），一键呼出 **快进（Ctrl 锁定，退出自动释放）/ 自动（A）/ 履历（滚轮上）/ 右键菜单 / 隐藏（Space）/ ESC**。
 
 ---
 
@@ -46,8 +48,8 @@
 
 1. 前往本仓库 **[Releases](https://github.com/drdevil019/GalDeck-Android/releases)** 下载最新 `v0.x` 的 **`GalDeck-Android-v0.x.x.apk`** 直接安装到 Android 手机（ARM64，Android 8.0+，独立包名 `com.galdeck.android`）。
 2. 首次打开登录你的 Steam 账号（支持扫码 / 账密 + Steam Guard），允许应用按需拉取 Proton-Wine / Box64 / FEX 容器基础镜像。
-3. 详细的两阶段验证清单见 [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md)。
-4. 阶段二（纯血鸿蒙 NEXT `.hap` 扩展规划）见 [docs/HARMONYOS_ROADMAP.md](docs/HARMONYOS_ROADMAP.md)。
+3. 详细的两阶段验证清单见 [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md)，华为芯片调优见 [docs/HUAWEI_GPU_TUNING.md](docs/HUAWEI_GPU_TUNING.md)。
+4. 阶段二（面向 **Mate 80 Pro Max + MatePad Pro 2025** 的纯血鸿蒙 NEXT `VintagePomeloPro` / `WineHua` `.hap` 扩展方案与预配置脚本）见 [docs/HARMONYOS_ROADMAP.md](docs/HARMONYOS_ROADMAP.md) 与 [harmonyos/](harmonyos/)。
 
 ---
 

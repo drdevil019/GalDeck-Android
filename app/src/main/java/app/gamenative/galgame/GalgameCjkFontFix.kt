@@ -120,16 +120,20 @@ class GalgameCjkFontFix(
         var changed = false
         for (font in fonts) {
             val target = File(fontsDir, font.targetFileName)
-            if (target.exists() && target.length() > 0L) {
+            val alreadyReadable = target.exists() && target.length() > 0L && Files.isReadable(target.toPath())
+            if (alreadyReadable) {
                 changed = true
                 continue
             }
+            // Sandboxes (including HarmonyOS Android containers & hardened SELinux profiles) may forbid
+            // symlink() or block cross-mount symlink reads; try symlink first, verify readability, and
+            // immediately fall back to a full copy inside the Wine prefix if needed.
             val linked = try {
-                if (Files.isSymbolicLink(target.toPath())) {
+                if (Files.isSymbolicLink(target.toPath()) || target.exists()) {
                     Files.deleteIfExists(target.toPath())
                 }
                 Files.createSymbolicLink(target.toPath(), font.sourceFile.toPath())
-                true
+                Files.isReadable(target.toPath()) && target.length() > 0L
             } catch (_: Exception) {
                 false
             }
@@ -137,6 +141,7 @@ class GalgameCjkFontFix(
                 changed = true
             } else {
                 try {
+                    Files.deleteIfExists(target.toPath())
                     font.sourceFile.copyTo(target, overwrite = true)
                     changed = true
                 } catch (e: Exception) {
@@ -231,6 +236,18 @@ class GalgameCjkFontFix(
                 targetFileName = "HarmonyOS_Sans_SC.ttf",
                 familyName = "HarmonyOS Sans SC",
                 registryDisplayName = "HarmonyOS Sans SC (TrueType)",
+            ),
+            CandidateFont(
+                sourceFileName = "HwChinese-Medium.ttf",
+                targetFileName = "HwChinese-Medium.ttf",
+                familyName = "HarmonyOS Sans SC",
+                registryDisplayName = "HwChinese Medium (TrueType)",
+            ),
+            CandidateFont(
+                sourceFileName = "DroidSansChinese.ttf",
+                targetFileName = "DroidSansChinese.ttf",
+                familyName = "Droid Sans Chinese",
+                registryDisplayName = "Droid Sans Chinese (TrueType)",
             ),
             CandidateFont(
                 sourceFileName = "MiSansVF.ttf",

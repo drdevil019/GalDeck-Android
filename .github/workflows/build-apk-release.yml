@@ -150,11 +150,13 @@ jobs:
             - **`${{ env.APK_NAME }}`** — 完整通用签名安装包（含 `:ubuntufs` 根文件系统，独立包名 `com.galdeck.android`，下载后可直接在 Android 手机安装）。
             - **`SHA256SUMS.txt`** — 安装包 SHA-256 校验值。
 
-            ### 本版核心能力（Unit 0 & Unit 1 验证基线）
+            ### 本版核心能力（Unit 0 & Unit 1 验证基线 + 华为芯片优化）
             - **Steam 账号登录 + SteamPipe 正版直下 + Steam Cloud（UFS）双向云存档**；
+            - **华为马良（Maleoon 910/920/935）& 麒麟 Mali GPU 智能分级防黑屏**（`GalgameHardwareAdvisor`，根除非 Adreno 机型误拉 `DXVK 3.x` 黑屏，Maleoon 910 / 麒麟 Mali 锁定 `async-1.10.3`，Maleoon 920/935 用 `1.11.1-sarek` + `asyncCache=0`）；
             - **Unit 0 基础单元《千恋\*万花》（AppID `1144400`）** 与 **Unit 1 验证单元《亚托莉 -My Dear Moments-》（AppID `1230140`）** 专属 `KrkrZ` 容器调优；
-            - **CJK 中/日文字体自动链接与 Wine 注册表防乱码**（`GalgameCjkFontFix`）；
-            - **Galgame 直触手势 + 右上角可折叠 `VN` 快捷悬浮条**（快进 / 自动 / 履历 / 右键菜单 / 隐藏 / ESC）。
+            - **CJK 中/日文字体自动链接与沙箱防乱码**（`GalgameCjkFontFix`，新增华为字体探测与 `symlink` 受限拷贝回退，`LANG` + `LC_ALL` 成对注入）；
+            - **Galgame 直触手势 + 右上角可折叠 `VN` 快捷悬浮条**（实时显示引擎/GPU 档位，一键快进 / 自动 / 履历 / 右键菜单 / 隐藏 / ESC）；
+            - **纯血鸿蒙 Phase 2 预配置套件**（[`docs/HARMONYOS_ROADMAP.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/HARMONYOS_ROADMAP.md) 与 `harmonyos/`，针对 Mate 80 Pro Max + MatePad Pro 2025 的 `VintagePomeloPro` / `WineHua` 构建红线与 CJK 预设）。
 
             > 完整测试步骤见 [`docs/VERIFICATION_PLAN.md`](https://github.com/drdevil019/GalDeck-Android/blob/main/docs/VERIFICATION_PLAN.md)。
           files: |

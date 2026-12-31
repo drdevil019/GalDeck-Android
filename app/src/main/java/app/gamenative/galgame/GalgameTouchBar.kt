@@ -48,6 +48,22 @@ fun GalgameTouchBarOverlay(
     }
     if (!visible || !isGalgameSession) return
 
+    val statusBadge = remember(appId, container.id) {
+        val eng = container.getExtra(GalgameContainerTuner.EXTRA_GALDECK_ENGINE).ifEmpty {
+            GalgameCatalog.findBySteamAppId(appId)?.engine?.name.orEmpty()
+        }
+        val gpu = container.getExtra(GalgameContainerTuner.EXTRA_GALDECK_GPU_TIER)
+        val shortEng = when (eng) {
+            GalgameEngine.KIRIKIRI_Z.name -> "KrkrZ"
+            GalgameEngine.KIRIKIRI_2.name -> "Krkr2"
+            GalgameEngine.ARTEMIS.name -> "Artemis"
+            GalgameEngine.SIGLUS.name -> "Siglus"
+            GalgameEngine.RENPY.name -> "Ren'Py"
+            else -> "VN"
+        }
+        if (gpu.isNotEmpty()) "$shortEng·$gpu" else shortEng
+    }
+
     var expanded by remember { mutableStateOf(false) }
     var skipHeld by remember { mutableStateOf(false) }
 
@@ -82,6 +98,13 @@ fun GalgameTouchBarOverlay(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = statusBadge,
+                    color = Color(0xFFFFB6C1),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 GalDeckChip(
                     label = if (skipHeld) "快进中" else "快进",
                     active = skipHeld,
