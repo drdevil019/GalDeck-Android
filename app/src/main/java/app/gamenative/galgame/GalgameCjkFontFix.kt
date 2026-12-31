@@ -284,7 +284,9 @@ class GalgameCjkFontFix(
                 }
             runCatching { ImageFs.find(context).wineprefix }
                 .getOrNull()
-                ?.let { sharedPrefix ->
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { sharedPrefixPath ->
+                    val sharedPrefix = File(sharedPrefixPath)
                     if (sharedPrefix.isDirectory) {
                         result.add(sharedPrefix)
                     }
