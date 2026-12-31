@@ -1,0 +1,3 @@
+[submodule "android/snappy"]
+	path = android/snappy
+	url = https://github.com/google/snappy.git
