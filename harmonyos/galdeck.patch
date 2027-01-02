@@ -1,0 +1,1006 @@
+--- a/entry/src/main/ets/common/DeviceCapabilityPolicy.ets
++++ b/entry/src/main/ets/common/DeviceCapabilityPolicy.ets
+@@ -1,4 +1,3 @@
+-import { isValueAddedVisibleOnDevice } from '../model/ValueAddedModels';
+ import deviceInfo from '@ohos.deviceInfo';
+ import { settings } from '@kit.BasicServicesKit';
+ import { common } from '@kit.AbilityKit';
+@@ -77,7 +76,7 @@
+   }
+ 
+   static supportsValueAddedFeatures(): boolean {
+-    return isValueAddedVisibleOnDevice(DeviceCapabilityPolicy.deviceType());
++    return false;
+   }
+ 
+   static isPhoneDevice(): boolean {
+--- a/entry/src/main/ets/components/AppCard.ets
++++ b/entry/src/main/ets/components/AppCard.ets
+@@ -1,3 +1,4 @@
++import { GALDECK_TITLES } from '../model/GalDeckCatalog';
+ import { AppDescriptor, AppSource, DisplayMode, ViewMode } from '../model/AppModels';
+ import { builtinCoverResource } from '../model/BuiltinArtwork';
+ 
+@@ -177,7 +178,7 @@
+           if (this.app.source === AppSource.BUILTIN) {
+             this.CompactBadge('内建', '#E02979B8')
+           } else if (this.app.steam) {
+-            this.CompactBadge(this.app.steam.appId ? 'Steam' : '客户端', '#DE2979B8')
++            this.CompactBadge(this.app.steam.appId ? (GALDECK_TITLES.has(this.app.steam.appId) ? 'Steam · VN' : 'Steam') : '客户端', '#DE2979B8')
+           }
+         }
+         .padding({ left: 8, right: 8, top: 8 })
+@@ -192,7 +193,7 @@
+           if (this.app.source === AppSource.BUILTIN) {
+             this.Badge('内建', '#DE2979B8')
+           } else if (this.app.steam) {
+-            this.Badge(this.app.steam.appId ? 'Steam' : '客户端', '#DE2979B8')
++            this.Badge(this.app.steam.appId ? (GALDECK_TITLES.has(this.app.steam.appId) ? 'Steam · VN' : 'Steam') : '客户端', '#DE2979B8')
+           }
+           if (this.running) {
+             Row({ space: 5 }) {
+--- a/entry/src/main/ets/components/DesktopLayer.ets
++++ b/entry/src/main/ets/components/DesktopLayer.ets
+@@ -1,3 +1,5 @@
++import { GalDeckView, TapRelease, phoneView } from '../model/GalDeckViewport';
++import { GalDeckScreen } from '../service/GalDeckScreen';
+ import { WineImeCoordinator } from '../service/WineImeCoordinator';
+ import { hilog } from '../service/LogService';
+ import { common } from '@kit.AbilityKit';
+@@ -136,6 +138,42 @@
+   private gamepadActivityCallback: GamepadActivityListener | null = null;
+   // 触控状态机: IDLE → PENDING → (DRAGGING | 长按 | 点击)
+   // 双指进入 SCROLLING 模式, 覆盖单指状态
++  @StorageProp('galdeck.aspect') @Watch('updateGameView') private gameAspect: number = 0;
++  @State private gameView: GalDeckView = phoneView(0, 0, 0);
++  private originX: number = 0;
++  private originY: number = 0;
++  private tap: TapRelease = new TapRelease();
++
++  private pixelX(local: number, screen: number): number {
++    return this.gameView.scaleX > 1 ? GalDeckScreen.x(vp2px(screen) - this.originX) : Math.round(vp2px(local));
++  }
++
++  private pixelY(local: number, screen: number): number {
++    return this.gameView.scaleY > 1 ? GalDeckScreen.y(vp2px(screen) - this.originY) : Math.round(vp2px(local));
++  }
++
++  private updateGameView(): void {
++    this.cancelTouch();
++    this.gameView = GalDeckScreen.layout(this.gameView.width, this.gameView.height, this.gameAspect);
++  }
++
++  private cancelTouch(): void {
++    this.tap.flush();
++    if (this.isDragging && this.pendingTl > 0) {
++      testNapi.sendPointerEvent(this.pendingTl, MouseAction.Release, this.pendingPx, this.pendingPy, mapMouseButton(1));
++    }
++    this.touchPending = false;
++    this.isDragging = false;
++    this.twoFingerActive = false;
++    this.lastTapTime = 0;
++  }
++
++  private clickAt(tl: number, x: number, y: number, button: number): void {
++    this.tap.click(
++      (): void => { testNapi.sendPointerEvent(tl, MouseAction.Press, x, y, button); },
++      (): void => { testNapi.sendPointerEvent(tl, MouseAction.Release, x, y, button); });
++  }
++
+   private touchPending: boolean = false;
+   private isDragging: boolean = false;
+   private touchStartTime: number = 0;
+@@ -194,6 +232,7 @@
+ 
+   private releaseMouseButtons = (outputId: number): void => {
+     if (outputId !== WineWindowManager.getInstance().getDesktopRootId()) return;
++    this.cancelTouch();
+     const release = (owner: number, button: number): void => {
+       if (owner > 0) testNapi.sendPointerEvent(owner, MouseAction.Release, this.mouseX, this.mouseY,
+         mapMouseButton(button), 0, 0, true);
+@@ -263,6 +302,7 @@
+   }
+ 
+   private onDesktopToplevelChanged(): void {
++    this.cancelTouch();
+     hilog.info(DOMAIN, 'LIFE', '[XComp] desktop toplevel changed to #%{public}d, renderer stays on desktop root',
+       this.desktopToplevelId);
+     // 桌面合成模式下 renderer 始终绑定桌面根：前台窗口"提升"只改变展示内容，
+@@ -277,6 +317,7 @@
+ 
+   private onDesktopWindowModeChanged(): void {
+     this.applyCornerSafeMargin();
++    this.updateGameView();
+   }
+ 
+   private onDesktopKeyFocusToken(): void {
+@@ -369,8 +410,14 @@
+         type: XComponentType.SURFACE,
+         controller: this.controller
+       }).width('100%').height('100%').backgroundColor('#000')
++        .scale({ x: this.gameView.scaleX, y: this.gameView.scaleY })
+         .onAreaChange((_old: Area, area: Area): void => {
+           if (this.floating) return;
++          this.originX = vp2px(Number(area.globalPosition.x));
++          this.originY = vp2px(Number(area.globalPosition.y));
++          if (this.gameView.width !== vp2px(Number(area.width)) ||
++              this.gameView.height !== vp2px(Number(area.height))) this.cancelTouch();
++          this.gameView = GalDeckScreen.layout(vp2px(Number(area.width)), vp2px(Number(area.height)), this.gameAspect);
+           InputOverlayWindowCoordinator.getInstance().updateSurfaceBounds(this.inputSurface, 'desktop',
+             vp2px(Number(area.globalPosition.x)), vp2px(Number(area.globalPosition.y)),
+             vp2px(Number(area.width)), vp2px(Number(area.height)));
+@@ -385,6 +432,12 @@
+         if (this.floating) return;
+         if (!this.eventGate.shouldHandleTouch(ev.source, ev.sourceTool, undefined, ev.deviceId)) return;
+         try {
++          // Cancel can arrive with no changedTouches. Always release first.
++          if (ev.type === TouchType.Cancel) {
++            this.cancelTouch();
++            return;
++          }
++          if (ev.type === TouchType.Down) this.tap.flush();
+           // ── 双指滚动 ──
+           if (ev.touches.length >= 2) {
+             // 取消单指状态
+@@ -400,8 +453,8 @@
+             // 计算双指中点
+             let midX = 0, midY = 0;
+             for (let i = 0; i < ev.touches.length; i++) {
+-              midX += vp2px(ev.touches[i].x);
+-              midY += vp2px(ev.touches[i].y);
++              midX += this.pixelX(ev.touches[i].x, ev.touches[i].windowX);
++              midY += this.pixelY(ev.touches[i].y, ev.touches[i].windowY);
+             }
+             midX = Math.round(midX / ev.touches.length);
+             midY = Math.round(midY / ev.touches.length);
+@@ -463,8 +516,8 @@
+           // 若让它进手势状态机, 静止点击会被压成 Press+Release 同刻脉冲
+           // (dinput 轮询不可见), 长按还会被误判成右键 — 鼠标有自己的右键。
+           if (this.mouseLeftActive) return;
+-          const px = Math.round(vp2px(t.x));
+-          const py = Math.round(vp2px(t.y));
++          const px = this.pixelX(t.x, t.windowX);
++          const py = this.pixelY(t.y, t.windowY);
+           InputRouter.getInstance().rememberPointer(px, py);
+ 
+           if (ev.type === TouchType.Down) {
+@@ -493,7 +546,7 @@
+ 
+             const dist = Math.abs(px - this.touchStartPx) + Math.abs(py - this.touchStartPy);
+ 
+-            if (this.touchPending && dist >= DesktopLayer.DRAG_THRESHOLD) {
++            if (this.touchPending && dist >= Math.max(DesktopLayer.DRAG_THRESHOLD, vp2px(8))) {
+               // 进入拖拽模式: 补发 Press (Down 时未发)
+               const btnLeft = mapMouseButton(1);
+               this.touchPending = false;
+@@ -529,54 +582,21 @@
+               const elapsed = Date.now() - this.touchStartTime;
+ 
+               if (elapsed >= DesktopLayer.LONG_PRESS_MS) {
+-                // 长按 → 右键
+-                const btnRight = mapMouseButton(2);
+-                this.lastTapTime = 0; // 长按打断双击序列
+-                hilog.info(DOMAIN, 'CLICK-PIPE', '[ArkTS] LONGPRESS->RIGHTCLICK tl=%{public}d elapsed=%{public}dms px=(%{public}d,%{public}d)',
+-                  this.pendingTl, elapsed, this.pendingPx, this.pendingPy);
+-                testNapi.sendPointerEvent(this.pendingTl, MouseAction.Press, this.pendingPx, this.pendingPy, btnRight);
+-                testNapi.sendPointerEvent(this.pendingTl, MouseAction.Release, this.pendingPx, this.pendingPy, btnRight);
++                this.lastTapTime = 0;
++                this.clickAt(this.pendingTl, this.pendingPx, this.pendingPy, mapMouseButton(2));
+               } else {
+-                // 短按 → 左键 或 双击
+-                const btnLeft = mapMouseButton(1);
+                 const now = Date.now();
+-                const dist = Math.abs(this.pendingPx - this.lastTapPx) + Math.abs(this.pendingPy - this.lastTapPy);
+-                const isDoubleTap = (this.lastTapTime > 0 && (now - this.lastTapTime) < DesktopLayer.DOUBLE_TAP_MS
+-                                    && dist < DesktopLayer.DOUBLE_TAP_DIST && this.pendingTl === this.lastTapTl);
+-
+-                if (isDoubleTap) {
+-                  // 第一次点击已在上一轮 Up 注入；第二轮只需再注入一次。
+-                  // 旧逻辑在这里额外注入两次，Windows 实际收到三击。
+-                  this.lastTapTime = 0;
+-                  testNapi.sendPointerEvent(this.pendingTl, MouseAction.Press, this.pendingPx, this.pendingPy, btnLeft);
+-                  testNapi.sendPointerEvent(this.pendingTl, MouseAction.Release, this.pendingPx, this.pendingPy, btnLeft);
+-                  hilog.info(DOMAIN, 'CLICK-PIPE', '[ArkTS] DOUBLE-TAP tl=%{public}d px=(%{public}d,%{public}d)',
+-                    this.pendingTl, this.pendingPx, this.pendingPy);
+-                } else {
+-                  // 单击
+-                  testNapi.sendPointerEvent(this.pendingTl, MouseAction.Press, this.pendingPx, this.pendingPy, btnLeft);
+-                  testNapi.sendPointerEvent(this.pendingTl, MouseAction.Release, this.pendingPx, this.pendingPy, btnLeft);
+-                  this.lastTapTime = now;
+-                  this.lastTapPx = this.pendingPx;
+-                  this.lastTapPy = this.pendingPy;
+-                  this.lastTapTl = this.pendingTl;
+-                  hilog.info(DOMAIN, 'CLICK-PIPE', '[ArkTS] TAP->LEFTCLICK tl=%{public}d px=(%{public}d,%{public}d)',
+-                    this.pendingTl, this.pendingPx, this.pendingPy);
+-                }
++                const distance = Math.abs(this.pendingPx - this.lastTapPx) + Math.abs(this.pendingPy - this.lastTapPy);
++                const second = this.lastTapTime > 0 && now - this.lastTapTime < DesktopLayer.DOUBLE_TAP_MS &&
++                  distance < DesktopLayer.DOUBLE_TAP_DIST && this.pendingTl === this.lastTapTl;
++                this.clickAt(this.pendingTl, second ? this.lastTapPx : this.pendingPx,
++                  second ? this.lastTapPy : this.pendingPy, mapMouseButton(1));
++                this.lastTapTime = second ? 0 : now;
++                this.lastTapPx = this.pendingPx;
++                this.lastTapPy = this.pendingPy;
++                this.lastTapTl = this.pendingTl;
+               }
+             }
+-          } else if (ev.type === TouchType.Cancel) {
+-            // 系统取消触摸 (手势/通知等): 如果正在拖拽则补发 Release
+-            if (this.isDragging) {
+-              hilog.info(DOMAIN, 'CLICK-PIPE', '[ArkTS] CANCEL-DRAG tl=%{public}d px=(%{public}d,%{public}d)',
+-                this.pendingTl, px, py);
+-              const btnLeft = mapMouseButton(1);
+-              testNapi.sendPointerEvent(this.pendingTl, MouseAction.Release, px, py, btnLeft);
+-            } else {
+-              hilog.info(DOMAIN, 'CLICK-PIPE', '[ArkTS] CANCEL tl=%{public}d (no event sent)', this.pendingTl);
+-            }
+-            this.touchPending = false;
+-            this.isDragging = false;
+           }
+         } catch (e) {
+           hilog.error(DOMAIN, 'CLICK-PIPE', '[ArkTS] TOUCH handler exception: %{public}s', JSON.stringify(e));
+@@ -597,14 +617,17 @@
+         if (this.floating) return;
+         if (!this.eventGate.shouldHandleMouse(ev.source, ev.sourceTool, undefined, ev.deviceId)) return;
+         const manager = WineWindowManager.getInstance();
+-        if (ev.action === MouseAction.Press) manager.refreshFocusOnPointerPress(manager.getDesktopRootId());
++        if (ev.action === MouseAction.Press) {
++          this.tap.flush();
++          manager.refreshFocusOnPointerPress(manager.getDesktopRootId());
++        }
+         if (ev.action === MouseAction.Move &&
+           !WineWindowManager.getInstance().isPointerWindowFocused(WineWindowManager.getInstance().getDesktopRootId())) {
+           return;
+         }
+         this.noteHardwareActivity();
+-        const px = this.mouseX = Math.round(vp2px(ev.x));
+-        const py = this.mouseY = Math.round(vp2px(ev.y));
++        const px = this.mouseX = this.pixelX(ev.x, ev.windowX);
++        const py = this.mouseY = this.pixelY(ev.y, ev.windowY);
+         try {
+           // Physical mouse events are routed here exclusively. Touch-generated
+           // mouse events are rejected by InputEventGate above.
+@@ -704,8 +727,8 @@
+         this.noteHardwareActivity();
+         const rootId = WineWindowManager.getInstance().getDesktopRootId();
+         if (rootId <= 0 || !ev) return;
+-        const wpx = Math.round(vp2px(ev.x));
+-        const wpy = Math.round(vp2px(ev.y));
++        const wpx = this.pixelX(ev.x, ev.windowX);
++        const wpy = this.pixelY(ev.y, ev.windowY);
+         const vert = ev.getVerticalAxisValue();
+         const horiz = ev.getHorizontalAxisValue();
+         // Hardware AxisEvent values are continuous vp; virtual wheels pass
+@@ -716,7 +739,10 @@
+         if (vert !== 0) testNapi.sendScrollEvent(tl, 0, vert, step, wpx, wpy);
+         if (horiz !== 0) testNapi.sendScrollEvent(tl, 1, horiz, step, wpx, wpy);
+       })
+-      .onBlur((): void => InputRouter.getInstance().releaseWindowSource(WineWindowManager.getInstance().getDesktopRootId(), 'physical'))
++      .onBlur((): void => {
++        this.cancelTouch();
++        InputRouter.getInstance().releaseWindowSource(WineWindowManager.getInstance().getDesktopRootId(), 'physical');
++      })
+       .onKeyEvent((ev: KeyEvent): void => this.handleHardwareKey(ev))
+ 
+       FpsHud({ toplevelId: 0, hide: this.floating })
+@@ -732,6 +758,7 @@
+       right: this.cornerSafeMargin,
+       bottom: 0
+     })
++    .clip(true)
+     .id('wine-desktop-input-root')
+   }
+ }
+--- a/entry/src/main/ets/components/FirstLaunchGuideOverlay.ets
++++ b/entry/src/main/ets/components/FirstLaunchGuideOverlay.ets
+@@ -130,7 +130,7 @@
+               .id('onboarding-close')
+             }.width('100%').alignItems(VerticalAlign.Top)
+ 
+-            Text('安装后默认进入经典界面并开启虚拟桌面模式。选择下方任意一项即可开始，也可以先直接浏览应用库。')
++            Text('点按推进剧情，长按打开右键菜单，双指滑动翻页。手机默认横屏铺满，虚拟手柄可在系统设置里开启。')
+               .fontSize(13).lineHeight(19).fontColor(skinColor('text_secondary')).width('100%')
+ 
+             Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
+@@ -142,7 +142,7 @@
+               this.ActionCard(
+                 '导入 Windows Steam',
+                 this.steamInstalled ? '已导入' : '推荐',
+-                '导入旧柚 Pro 定制版 Windows Steam 离线包，自动保留游戏库与存档，经典界面和 Deck 模式共用。',
++                '导入VintagePomeloPro rc-2.2.7 配套的 Windows Steam 离线包，自动保留游戏库与存档，经典界面和 Deck 模式共用。',
+                 this.steamInstalled ? '管理 / 启动' : '去导入设定',
+                 $r('sys.symbol.archivebox'),
+                 false,
+--- a/entry/src/main/ets/components/SteamClientPanel.ets
++++ b/entry/src/main/ets/components/SteamClientPanel.ets
+@@ -106,7 +106,7 @@
+       if (this.installed) {
+         Text('Windows 版已导入').fontSize(12).fontColor(this.secondary()).width('100%')
+       }
+-      Text('请使用旧柚 Pro 定制版 Steam 离线包（ZIP）。可前往项目的 GitHub 发布页或联系服务群获取。')
++      Text('请使用VintagePomeloPro rc-2.2.7 配套的 Steam 离线包（ZIP）。可前往VintagePomeloPro 的 GitHub 发布页获取。')
+         .fontSize(12).lineHeight(18).fontColor(this.secondary()).width('100%')
+       Button(this.installed ? '更新 Windows Steam ZIP' : '导入 Windows Steam ZIP')
+         .width('100%').height(40).borderRadius(10)
+--- a/entry/src/main/ets/components/VirtualInputOverlay.ets
++++ b/entry/src/main/ets/components/VirtualInputOverlay.ets
+@@ -1,3 +1,4 @@
++import { GalDeckScreen } from '../service/GalDeckScreen';
+ import { GameQuickPanel } from './GameQuickPanel';
+ import {
+   ControlBarDirection,
+@@ -1175,8 +1176,8 @@
+   private cachedMoveTlAt: number = 0;
+ 
+   private tlAtCursor(forceRefresh: boolean = false): number {
+-    const x = Math.round(this.vcX);
+-    const y = Math.round(this.vcY);
++    const x = GalDeckScreen.x(this.vcX);
++    const y = GalDeckScreen.y(this.vcY);
+     const now = Date.now();
+     if (!forceRefresh && this.cachedMoveTl >= 0 &&
+       now >= this.cachedMoveTlAt && now - this.cachedMoveTlAt < 32 &&
+@@ -1197,8 +1198,8 @@
+     if (tl <= 0) tl = this.fallbackToplevelId();
+     if (tl <= 0) return;
+     testNapi.raiseToplevel(tl);
+-    const x = Math.round(this.vcX);
+-    const y = Math.round(this.vcY);
++    const x = GalDeckScreen.x(this.vcX);
++    const y = GalDeckScreen.y(this.vcY);
+     InputDispatcher.getInstance().rememberPointer(x, y);
+     testNapi.sendPointerEvent(tl, MouseAction.Press, x, y, btn);
+     testNapi.sendPointerEvent(tl, MouseAction.Release, x, y, btn);
+@@ -1207,7 +1208,7 @@
+   private resetTouchpadState(): void {
+     if (this.tpDragging && this.tpDragTl > 0) {
+       testNapi.sendPointerEvent(this.tpDragTl, MouseAction.Release,
+-        Math.round(this.vcX), Math.round(this.vcY), mapMouseButton(1));
++        GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY), mapMouseButton(1));
+     }
+     this.tpDown = false;
+     this.tpMoved = false;
+@@ -1243,7 +1244,7 @@
+       if (!this.tpTwoFinger) {
+         if (this.tpDragging && this.tpDragTl > 0) {
+           testNapi.sendPointerEvent(this.tpDragTl, MouseAction.Release,
+-            Math.round(this.vcX), Math.round(this.vcY), mapMouseButton(1));
++            GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY), mapMouseButton(1));
+         }
+         this.tpDown = false;
+         this.tpDragging = false;
+@@ -1267,13 +1268,13 @@
+           while (Math.abs(this.tpScrollAccumY) >= VirtualInputOverlay.SCROLL_STEP_PX) {
+             const sign = this.tpScrollAccumY > 0 ? 1 : -1;
+             testNapi.sendScrollEvent(tl, 0, sign, VirtualInputOverlay.SCROLL_STEP_PX,
+-              Math.round(this.vcX), Math.round(this.vcY));
++              GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY));
+             this.tpScrollAccumY -= sign * VirtualInputOverlay.SCROLL_STEP_PX;
+           }
+           while (Math.abs(this.tpScrollAccumX) >= VirtualInputOverlay.SCROLL_STEP_PX) {
+             const sign = this.tpScrollAccumX > 0 ? 1 : -1;
+             testNapi.sendScrollEvent(tl, 1, sign, VirtualInputOverlay.SCROLL_STEP_PX,
+-              Math.round(this.vcX), Math.round(this.vcY));
++              GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY));
+             this.tpScrollAccumX -= sign * VirtualInputOverlay.SCROLL_STEP_PX;
+           }
+         }
+@@ -1330,14 +1331,14 @@
+         if (this.tpDragTl > 0) {
+           testNapi.raiseToplevel(this.tpDragTl);
+           testNapi.sendPointerEvent(this.tpDragTl, MouseAction.Press,
+-            Math.round(this.vcX), Math.round(this.vcY), mapMouseButton(1));
++            GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY), mapMouseButton(1));
+         }
+       }
+       let moveTl = this.tpDragging ? this.tpDragTl : this.tlAtCursor();
+       if (moveTl <= 0) moveTl = this.fallbackToplevelId();
+       if (moveTl > 0) {
+         testNapi.sendPointerEvent(moveTl, MouseAction.Move,
+-          Math.round(this.vcX), Math.round(this.vcY), 0);
++          GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY), 0);
+       }
+     } else if (ev.type === TouchType.Up) {
+       if (!this.tpDown) return;
+@@ -1345,7 +1346,7 @@
+       if (this.tpDragging) {
+         if (this.tpDragTl > 0) {
+           testNapi.sendPointerEvent(this.tpDragTl, MouseAction.Release,
+-            Math.round(this.vcX), Math.round(this.vcY), mapMouseButton(1));
++            GalDeckScreen.x(this.vcX), GalDeckScreen.y(this.vcY), mapMouseButton(1));
+         }
+         this.tpDragging = false;
+         this.tpDragTl = 0;
+@@ -1369,7 +1370,13 @@
+   private handleOverlayTouch(event: TouchEvent): void {
+     if (this.gamePanel) return;
+     if (!this.pointerEventGate.shouldHandleTouch(event.source, event.sourceTool, undefined, event.deviceId)) return;
+-    if (event.changedTouches.length === 0) return;
++    if (event.changedTouches.length === 0) {
++      if (event.type === TouchType.Cancel && !this.editMode) {
++        if (this.touchpadModeVisual) this.resetTouchpadState();
++        else this.onUnhandledTouch(event);
++      }
++      return;
++    }
+     if (!this.hideToolbar && this.handleToolbarOverlayTouch(event)) return;
+     if (this.editMode) {
+       event.stopPropagation();
+--- a/entry/src/main/ets/entryability/EntryAbility.ets
++++ b/entry/src/main/ets/entryability/EntryAbility.ets
+@@ -1,5 +1,4 @@
+ import { WineImeCoordinator } from '../service/WineImeCoordinator';
+-import { AppReviewService } from '../service/AppReviewService';
+ import { X11ClipboardService } from '../service/X11ClipboardService';
+ import { GamescopeRuntimeService } from '../service/GamescopeRuntimeService';
+ import { AccountAutomaticSyncService } from '../service/valueadded/AccountAutomaticSyncService';
+@@ -92,7 +91,6 @@
+   }
+ 
+   onDestroy(): void {
+-    AppReviewService.background(this.context);
+     DeviceCapabilityPolicy.stopPcModeMonitoring(this.context);
+     if (this.membershipRouteTimer !== -1) clearTimeout(this.membershipRouteTimer);
+     this.membershipRouteTimer = -1;
+@@ -280,7 +278,6 @@
+   onForeground(): void {
+     AppStorage.setOrCreate<boolean>('vpp.launcher.foreground', true);
+     WineWindowManager.getInstance().setEntryPointerHostForeground(true);
+-    AppReviewService.foreground(this.context);
+     X11ClipboardService.foreground(this.context);
+     if (this.mainWindow) WineImeCoordinator.getInstance().foreground(0, this.mainWindow);
+     DeviceCapabilityPolicy.refreshPcMode(this.context);
+@@ -294,7 +291,6 @@
+   onBackground(): void {
+     AppStorage.setOrCreate<boolean>('vpp.launcher.foreground', false);
+     WineWindowManager.getInstance().setEntryPointerHostForeground(false);
+-    AppReviewService.background(this.context);
+     X11ClipboardService.background(this.context);
+     WineImeCoordinator.getInstance().background(this.mainWindow);
+     AccountAutomaticSyncService.getInstance().setForeground(false);
+--- a/entry/src/main/ets/model/AppModels.ets
++++ b/entry/src/main/ets/model/AppModels.ets
+@@ -1316,12 +1316,12 @@
+     uiSkin: UiSkin.CLASSIC,
+     consoleCardLayout: ConsoleCardLayout.FOCUS_3D,
+     consolePalette: ConsolePalette.VIOLET,
+-    themeMode: ThemeMode.SYSTEM,
++    themeMode: ThemeMode.DARK,
+     useGlassEffect: true,
+     usePageBackground: false,
+     pageBackgroundUri: '',
+-    virtualInputEnabled: true,
+-    showVirtualControls: true,
++    virtualInputEnabled: false,
++    showVirtualControls: false,
+     autoHideVirtualControls: false,
+     controlBarDirection: ControlBarDirection.AUTO,
+     controlBarPositionX: 1,
+--- a/entry/src/main/ets/pages/AppSettings.ets
++++ b/entry/src/main/ets/pages/AppSettings.ets
+@@ -981,10 +981,10 @@
+                   .id('app-settings-gpu-bc-upload')
+               }.width('100%')
+             }
+-            Text('Game 模式').fontSize(14).fontColor(skinColor('text_primary')).width('100%')
++            Text('游戏全屏').fontSize(14).fontColor(skinColor('text_primary')).width('100%')
+             Flex({ wrap: FlexWrap.Wrap }) {
+               ForEach(['follow', 'on', 'off'], (mode: GameModeOverride) => {
+-                Button(mode === 'follow' ? '跟随当前模式' : mode === 'on' ? '开启' : '关闭')
++                Button(mode === 'follow' ? '默认（手机开启）' : mode === 'on' ? '开启' : '关闭')
+                   .height(36).margin({ right: 8, bottom: 8 }).fontSize(13)
+                   .fontColor((this.value.gameModeOverride ?? 'follow') === mode ? Color.White : skinColor('text_primary'))
+                   .backgroundColor((this.value.gameModeOverride ?? 'follow') === mode ? '#2874BC' : skinColor('search_background'))
+--- a/entry/src/main/ets/pages/DesktopWindow.ets
++++ b/entry/src/main/ets/pages/DesktopWindow.ets
+@@ -10,5 +10,7 @@
+     .width('100%')
+     .height('100%')
+     .backgroundColor('#000000')
++    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM,
++      SafeAreaEdge.START, SafeAreaEdge.END])
+   }
+ }
+--- a/entry/src/main/ets/pages/HelpCenter.ets
++++ b/entry/src/main/ets/pages/HelpCenter.ets
+@@ -76,7 +76,7 @@
+     {
+       id: 'steam-import', category: 'start', icon: $r('sys.symbol.archivebox'),
+       title: '导入与启动 Windows Steam', description: '在系统设置的「Steam 客户端」中导入定制版 Steam 离线包。',
+-      details: '从项目的 GitHub 发布页或联系服务群获取旧柚 Pro 定制版 Windows Steam 离线包（ZIP），然后在「系统设置 → Steam 客户端」或新手指引中导入。如果此前未初始化过 Wine，首次启动 Steam 会先完成 Wine 初始化（约 1~3 分钟），期间可耐心等待或在等待时间较长时前往桌面查看进度。'
++      details: '从VintagePomeloPro 的 GitHub 发布页获取VintagePomeloPro rc-2.2.7 配套的 Windows Steam 离线包（ZIP），然后在「系统设置 → Steam 客户端」或新手指引中导入。如果此前未初始化过 Wine，首次启动 Steam 会先完成 Wine 初始化（约 1~3 分钟），期间可耐心等待或在等待时间较长时前往桌面查看进度。'
+     },
+     {
+       id: 'download-library', category: 'library', icon: $r('sys.symbol.folder'),
+@@ -101,7 +101,7 @@
+     {
+       id: 'desktop-single', category: 'runtime', icon: $r('sys.symbol.arrow_clockwise'),
+       title: '程序如何全屏运行', description: '程序统一在 Wine 桌面中运行，游戏内自行切换全屏。',
+-      details: '旧柚Pro 使用桌面模式运行所有 Windows 程序：保留完整 Explorer 桌面和多窗口，游戏可在自身设置中切换全屏，无需额外画面拉伸适配。'
++      details: '手机默认以横屏铺满游戏画面。要保留原始比例，请在单个游戏设置里关闭游戏全屏，然后重启 Windows 会话。'
+     },
+     {
+       id: 'troubleshooting', category: 'runtime', icon: $r('sys.symbol.gearshape'),
+--- a/entry/src/main/ets/pages/Index.ets
++++ b/entry/src/main/ets/pages/Index.ets
+@@ -1,5 +1,4 @@
+ import { WineImeCoordinator } from '../service/WineImeCoordinator';
+-import { AppReviewService } from '../service/AppReviewService';
+ import { LauncherSupportActions } from '../components/LauncherSupportActions';
+ import { DeckHome } from '../components/hmosdeck/DeckHome';
+ import { SteamClientService } from '../service/SteamClientService';
+@@ -716,8 +715,13 @@
+     };
+     SteamLocalService.getInstance().subscribe(this.steamImportListener);
+     this.refreshTimer = setInterval(() => {
+-      this.refreshRunningState();
+-      this.maybeShowReviewPrompt();
++      // Steam may dispatch a child after the launcher is already hidden.
++      if (this.consolePageVisible && this.libraryChromeVisible() &&
++          !HostWindowTasks.getInstance().hasForegroundTask()) {
++        this.refreshRunningState();
++      } else {
++        AppSessionService.getInstance().checkPendingWindows();
++      }
+     }, 1500);
+     // The official Windows client owns account and library operations. No legacy CM polling.
+     this.artworkListener = (_appId: string, _path: string): void => {
+@@ -1052,25 +1056,6 @@
+   private sameAppSequence(left: AppDescriptor[], right: AppDescriptor[]): boolean {
+     return left.length === right.length &&
+       left.every((app: AppDescriptor, index: number): boolean => app === right[index]);
+-  }
+-
+-  private maybeShowReviewPrompt(): void {
+-    void AppReviewService.maybePrompt(this.context, (): boolean =>
+-      this.consolePageVisible && this.catalogInitialized && this.libraryChromeVisible() &&
+-      !this.transitioning && !this.scanning && !this.isEngineBusy() &&
+-      !this.consoleDetailVisible && !this.steamPop && !this.showOnboardingGuide &&
+-      !HostWindowTasks.getInstance().hasForegroundTask(),
+-      async (): Promise<void> => {
+-        const prompt = this.getUIContext().getPromptAction();
+-        const result = await prompt.showDialog({
+-          title: '喜欢旧柚 Pro 吗？',
+-          message: '您已累计使用旧柚 Pro 满 1 小时。如果体验不错，欢迎到应用市场给我们一个 5 分好评，感谢您的支持！此提醒只显示一次。',
+-          buttons: [{ text: '暂不评价', color: '#667085' }, { text: '去评 5 分', color: '#2874BC' }]
+-        });
+-        if (result.index === 1 && !(await AppReviewService.openReviewPage(this.context))) {
+-          prompt.showToast({ message: '暂时无法打开应用市场，请稍后在应用市场搜索“旧柚 Pro”' });
+-        }
+-      });
+   }
+ 
+   private runningFilterLabel(): string {
+--- a/entry/src/main/ets/pages/InputOverlay.ets
++++ b/entry/src/main/ets/pages/InputOverlay.ets
+@@ -1,3 +1,5 @@
++import { TapRelease } from '../model/GalDeckViewport';
++import { GalDeckScreen } from '../service/GalDeckScreen';
+ import { WineImeCoordinator } from '../service/WineImeCoordinator';
+ import { X11ClipboardService } from '../service/X11ClipboardService';
+ import { common, Want } from '@kit.AbilityKit';
+@@ -88,6 +90,7 @@
+   private listener: InputOverlayListener | null = null;
+   private engineListener: EngineStateListener | null = null;
+   private context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
++  private tap: TapRelease = new TapRelease();
+   private directTouches: Map<number, DirectTouch> = new Map();
+   private twoFinger: boolean = false;
+   private twoFingerTapEligible: boolean = false;
+@@ -137,7 +140,11 @@
+       this.snapshot = snapshot;
+       if (sessionChanged || !snapshot.visible) this.closeClipboardMenu();
+       this.settings = AppSettingsStore.getInstance().getGlobalSettings();
+-      if (sessionChanged) {
++      if (sessionChanged || !snapshot.visible) {
++        this.tap.flush();
++        this.directTouches.forEach((_value: DirectTouch, id: number): void => {
++          InputDispatcher.getInstance().releaseSource(this.directSource(id));
++        });
+         this.directTouches.clear();
+         this.twoFinger = false;
+         this.twoFingerTapEligible = false;
+@@ -166,6 +173,7 @@
+   }
+ 
+   aboutToDisappear(): void {
++    this.tap.flush();
+     this.closeClipboardMenu();
+     if (this.listener) InputOverlayWindowCoordinator.getInstance().unsubscribe(this.listener);
+     if (this.engineListener) WineEngineService.getInstance().unsubscribe(this.engineListener);
+@@ -232,8 +240,9 @@
+   }
+ 
+   private injectClick(source: string, x: number, y: number, button: number): void {
+-    InputDispatcher.getInstance().pointerDown(source, x, y, button);
+-    InputDispatcher.getInstance().pointerUp(source, x, y, button);
++    this.tap.click(
++      (): void => { InputDispatcher.getInstance().pointerDown(source, x, y, button); },
++      (): void => { InputDispatcher.getInstance().pointerUp(source, x, y, button); });
+   }
+ 
+   private resetDirectTapSequence(): void {
+@@ -267,6 +276,18 @@
+   private handleDirectTouch(event: TouchEvent): void {
+     if (!this.eventGate.shouldHandleTouch(event.source, event.sourceTool, undefined, event.deviceId)) return;
+     event.stopPropagation();
++    if (event.type === TouchType.Cancel) {
++      this.tap.flush();
++      this.directTouches.forEach((_value: DirectTouch, id: number): void => {
++        InputDispatcher.getInstance().releaseSource(this.directSource(id));
++      });
++      this.directTouches.clear();
++      InputDispatcher.getInstance().releaseSource('direct-scroll');
++      this.twoFinger = false;
++      this.twoFingerTapEligible = false;
++      this.resetDirectTapSequence();
++      return;
++    }
+     for (let index = 0; index < event.changedTouches.length; index++) {
+       const touch = event.changedTouches[index];
+       // This page lives in a retained transparent subwindow and the event can
+@@ -275,10 +296,11 @@
+       // hit testing. The overlay window itself is kept pixel-aligned with the
+       // Wine XComponent; windowX/windowY therefore provide the stable input
+       // space expected by native hit testing and letterbox unmapping.
+-      const x = vp2px(touch.windowX);
+-      const y = vp2px(touch.windowY);
++      const x = GalDeckScreen.x(vp2px(touch.windowX));
++      const y = GalDeckScreen.y(vp2px(touch.windowY));
+       const source = this.directSource(touch.id);
+       if (event.type === TouchType.Down) {
++        this.tap.flush();
+         this.directTouches.set(touch.id, {
+           x, y, startX: x, startY: y, moved: false, buttonDown: false, consumed: false, startTime: Date.now()
+         });
+@@ -332,14 +354,14 @@
+           }
+           InputDispatcher.getInstance().pointerMove(source, x, y);
+         }
+-      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
++      } else if (event.type === TouchType.Up) {
+         const previous = this.directTouches.get(touch.id);
+         if (!previous) continue;
+         const elapsed = Date.now() - previous.startTime;
+         const wasTwoFinger = this.twoFinger || previous.consumed;
+         this.directTouches.delete(touch.id);
+         if (wasTwoFinger) {
+-          if (previous.moved || elapsed >= this.TAP_TIMEOUT_MS || event.type === TouchType.Cancel) {
++          if (previous.moved || elapsed >= this.TAP_TIMEOUT_MS) {
+             this.twoFingerTapEligible = false;
+           }
+           InputDispatcher.getInstance().releaseSource(source);
+@@ -352,7 +374,7 @@
+         } else if (previous.buttonDown) {
+           this.resetDirectTapSequence();
+           InputDispatcher.getInstance().pointerUp(source, x, y, 272);
+-        } else if (event.type === TouchType.Up && !previous.moved && elapsed < this.TAP_TIMEOUT_MS) {
++        } else if (event.type === TouchType.Up && !previous.moved && elapsed < this.LONG_PRESS_MS) {
+           this.injectDirectLeftTap(x, y);
+         } else if (event.type === TouchType.Up && !previous.moved && elapsed >= this.LONG_PRESS_MS) {
+           // 直接触摸长按 = 右键
+@@ -436,7 +458,7 @@
+   private releaseTouchpadDrag(): void {
+     if (this.touchpadDragActive) {
+       InputDispatcher.getInstance().pointerUp(
+-        'touchpad-drag', vp2px(this.cursorX), vp2px(this.cursorY), 272);
++        'touchpad-drag', GalDeckScreen.x(vp2px(this.cursorX)), GalDeckScreen.y(vp2px(this.cursorY)), 272);
+     }
+     this.touchpadDragActive = false;
+     this.touchpadDragCandidate = false;
+@@ -445,6 +467,7 @@
+ 
+   private setTouchpadMode(enabled: boolean): void {
+     if (this.touchpadMode === enabled) return;
++    this.tap.flush();
+     InputDispatcher.getInstance().releaseAll('touchpad-mode-switch');
+     this.directTouches.clear();
+     this.twoFinger = false;
+@@ -638,8 +661,8 @@
+   }
+ 
+   private touchpadClick(button: number, source: string): void {
+-    const x = vp2px(this.cursorX);
+-    const y = vp2px(this.cursorY);
++    const x = GalDeckScreen.x(vp2px(this.cursorX));
++    const y = GalDeckScreen.y(vp2px(this.cursorY));
+     this.injectClick(source, x, y, button);
+     this.showCursorAt(this.cursorX, this.cursorY, true);
+   }
+@@ -730,7 +753,7 @@
+             dx = deltaFromStartX;
+             dy = deltaFromStartY;
+             InputDispatcher.getInstance().pointerDown(
+-              'touchpad-drag', vp2px(this.cursorX), vp2px(this.cursorY), 272);
++              'touchpad-drag', GalDeckScreen.x(vp2px(this.cursorX)), GalDeckScreen.y(vp2px(this.cursorY)), 272);
+             this.showCursorAt(this.cursorX, this.cursorY, true);
+           }
+           this.cursorX += dx * sensitivity;
+@@ -741,10 +764,10 @@
+           this.cursorY = Math.max(5, Math.min(maxY, this.cursorY));
+           if (this.touchpadDragActive && this.touchpadDragTouchId === touch.id) {
+             InputDispatcher.getInstance().pointerMove(
+-              'touchpad-drag', vp2px(this.cursorX), vp2px(this.cursorY));
++              'touchpad-drag', GalDeckScreen.x(vp2px(this.cursorX)), GalDeckScreen.y(vp2px(this.cursorY)));
+           } else {
+             InputDispatcher.getInstance().pointerMove(
+-              'touchpad-cursor', vp2px(this.cursorX), vp2px(this.cursorY), false);
++              'touchpad-cursor', GalDeckScreen.x(vp2px(this.cursorX)), GalDeckScreen.y(vp2px(this.cursorY)), false);
+           }
+           this.showCursorAt(this.cursorX, this.cursorY);
+         }
+@@ -834,8 +857,8 @@
+     // MouseEvent.x/y are component-local too. Using the overlay-window
+     // coordinates keeps physical mouse input in the same space as direct
+     // touch, regardless of which transparent control forwarded the event.
+-    const x = vp2px(event.windowX);
+-    const y = vp2px(event.windowY);
++    const x = GalDeckScreen.x(vp2px(event.windowX));
++    const y = GalDeckScreen.y(vp2px(event.windowY));
+     const button = mapMouseButton(event.button);
+     // Keep hardware origin and raw motion through the shared dispatcher.
+     // A frozen host cursor has no absolute movement; games still need its
+@@ -884,7 +907,7 @@
+     // Native scrolling hit-tests and synchronizes the pointer when its position
+     // changes. A mouse move before every wheel switches Xwayland XI devices
+     // and resets Chromium's scrolling baseline, even at stationary coordinates.
+-    dispatcher.rememberPointer(vp2px(event.windowX), vp2px(event.windowY));
++    dispatcher.rememberPointer(GalDeckScreen.x(vp2px(event.windowX)), GalDeckScreen.y(vp2px(event.windowY)));
+     if (vertical !== 0) dispatcher.scroll('external-mouse', 0, vertical, -1);
+     if (horizontal !== 0) dispatcher.scroll('external-mouse', 1, horizontal, -1);
+   }
+--- a/entry/src/main/ets/pages/SystemSettings.ets
++++ b/entry/src/main/ets/pages/SystemSettings.ets
+@@ -607,7 +607,7 @@
+       const err = error as BusinessError;
+       hilog.error(DOMAIN, 'Settings', 'systemShare failed code=%{public}d msg=%{public}s',
+         err.code, err.message);
+-      promptAction.showToast({ message: '分享失败，日志仍保留在 下载/旧柚Pro/logs 目录' });
++      promptAction.showToast({ message: '分享失败，日志仍保留在 Download/com.galdeck.harmony/logs 目录' });
+     } finally {
+       this.logBusy = false;
+     }
+@@ -2033,7 +2033,7 @@
+       } else if (section === 'display') {
+         Column({ space: 16 }) {
+           this.SwitchRow({ title: 'Game 模式',
+-            description: '使用全屏游戏库和游戏内容呈现。关闭后恢复原界面，单个游戏仍可独立设置。',
++            description: '切换全屏游戏库。手机上的游戏默认铺满屏幕，可在单个游戏中单独关闭。',
+             enabled: this.settings.gameModeEnabled === true, id: 'settings-game-mode',
+             onChange: (value: boolean): void => { void this.updateGameMode(value); } })
+           if (this.settings.gameModeEnabled) {
+@@ -2043,7 +2043,7 @@
+               onChange: (value: GameModeSettings): void => { void this.updateGameDefaults(value); } })
+           }
+           SettingsSectionTitle({ title: 'Windows 显示' })
+-          Text('程序统一在 Wine 桌面中运行，由游戏自行切换到全屏，无需单独适配画面拉伸。')
++          Text('手机横屏默认拉伸铺满游戏画面。若希望保留原比例，可在单个游戏设置中关闭游戏全屏，随后重启 Windows 会话。')
+             .fontSize(12).fontColor(skinColor('text_secondary')).width('100%')
+            Text('桌面屏幕方向').fontSize(14).fontWeight(FontWeight.Medium)
+              .fontColor(skinColor('text_primary')).width('100%')
+@@ -2326,7 +2326,7 @@
+           .width('100%').padding(14).backgroundColor(skinColor('search_background')).borderRadius(14)
+           this.SwitchRow({
+             title: '启用屏幕虚拟输入',
+-            description: '关闭后不显示虚拟按键、全屏鼠标和右上角控制栏；实体外设仍可使用',
++            description: '默认直接触屏操作。开启后可用工具栏切换触摸板或显示手柄。',
+             enabled: this.settings.virtualInputEnabled,
+             onChange: (value: boolean): void => this.updateVirtualInputEnabled(value),
+             id: 'virtual-input-enabled'
+@@ -2802,16 +2802,16 @@
+             Column({ space: 3 }) {
+               Text('旧柚Pro').fontSize(22).fontWeight(FontWeight.Bold)
+                 .fontColor(skinColor('text_primary')).width('100%')
+-              Text('Wine 应用库与 Windows 兼容引擎').fontSize(12)
++              Text('Windows 视觉小说 · HarmonyOS').fontSize(12)
+                 .fontColor(skinColor('text_secondary')).width('100%')
+               Text(this.appVersion).fontSize(12)
+                 .fontColor(skinColor('text_secondary')).width('100%').id('app-version')
+             }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+           }.width('100%')
+           Column({ space: 8 }) {
+-            Text('按需启动 Wine，集中管理内建工具与 Download/games 中的 Windows 程序。')
++            Text('运行环境基于 VintagePomeloPro rc-2.2.7 和 WineHua，使用 ARM64 Wine 和 FEX。')
+               .fontSize(13).fontColor(skinColor('text_primary')).width('100%')
+-            Text('支持桌面、多窗口、虚拟输入以及每个应用的独立运行设置。')
++            Text('本地游戏目录为 Download/com.galdeck.harmony/games，Windows Steam 运行包需要单独导入。')
+               .fontSize(12).fontColor(skinColor('text_secondary')).width('100%')
+           }
+           .width('100%').padding(14).borderRadius(16)
+@@ -2826,11 +2826,11 @@
+             .onClick((): void => {
+               try {
+                 const clip = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN,
+-                  'https://github.com/yifengling0/VintagePomeloPro');
++                  'https://github.com/drdevil019/GalDeck-Android');
+                 pasteboard.getSystemPasteboard().setData(clip);
+                 promptAction.showToast({ message: '已复制开源地址到剪贴板' });
+               } catch (_) {
+-                promptAction.showToast({ message: 'https://github.com/yifengling0/VintagePomeloPro' });
++                promptAction.showToast({ message: 'https://github.com/drdevil019/GalDeck-Android' });
+               }
+             })
+         }
+--- a/entry/src/main/ets/service/AppSessionService.ets
++++ b/entry/src/main/ets/service/AppSessionService.ets
+@@ -743,6 +743,9 @@
+       }
+     }
+     if (session.toplevelId > 0) {
++      if (session.appId === DESKTOP_APP_ID) {
++        GameModeService.presentDesktop();
++      }
+       if (session.appId !== DESKTOP_APP_ID &&
+         !isWineInfrastructurePath(session.executable)) {
+         this.presentGameSession(session);
+@@ -886,6 +889,14 @@
+ 
+   // Reconcile and resolve both views from the same fresh process list. No TTL
+   // cache: exits and desktop-root lifecycle changes are visible on every call.
++  private pendingWindowCheck: boolean = false;
++
++  checkPendingWindows(): void {
++    if (!this.pendingWindowCheck && !this.pendingSteamGames.size) return;
++    this.pendingWindowCheck = false;
++    this.reconcile();
++  }
++
+   getRunningSnapshot(): RunningAppSnapshot {
+     const processes = this.getNativeProcesses();
+     this.reconcile(processes);
+@@ -962,6 +973,7 @@
+       if (sessionId !== DESKTOP_SESSION_ID && wasUnmapped && matched.toplevelId > 0)
+         this.promoteDesktopSession(matched);
+     } else if (toplevelId > 0) {
++      this.pendingWindowCheck = true;
+       this.pendingToplevels.push({ sessionId: sessionId, clientPid: clientPid, toplevelId: toplevelId });
+       if (this.pendingToplevels.length > 16) this.pendingToplevels.shift();
+     }
+--- a/entry/src/main/ets/service/GameModeService.ets
++++ b/entry/src/main/ets/service/GameModeService.ets
+@@ -1,3 +1,4 @@
++import { GalDeckScreen } from './GalDeckScreen';
+ import testNapi from 'libentry.so';
+ import { AppDescriptor, GlobalSettings, LaunchKind, harmonyGpuLaunchBlockReason } from '../model/AppModels';
+ import { GameModeSettings, GamePresentation, normalizeGameModeSettings, resolveGamePresentation, sameGamePresentation } from '../model/GameModeSettings';
+@@ -19,6 +20,7 @@
+ 
+   static reset(): void {
+     if (GameModeService.pending) return;
++    GalDeckScreen.reset();
+     GameModeService.owner = null;
+     GameModeService.appId = '';
+     GameModeService.harmonyBlockReason = '';
+@@ -32,7 +34,10 @@
+       app.launchTarget.kind !== LaunchKind.STEAM_GAME) return;
+     const store = AppSettingsStore.getInstance();
+     const value = store.getAppSettings(app.id);
+-    const requested = resolveGamePresentation(AppStorage.get<boolean>('vpp.game.browsing') === true,
++    // Promotion is independent of the library skin. Keep Steam and its children
++    // on the same presentation policy so starting a title needn't restart Wine.
++    const requested = resolveGamePresentation(GalDeckScreen.supported() ||
++      AppStorage.get<boolean>('vpp.game.browsing') === true,
+       value.gameModeOverride, settings.gameMode, value.gameModeSettings);
+     const harmonyBlockReason = harmonyGpuLaunchBlockReason(app, value, store.getRenderMode());
+     if (harmonyBlockReason.length > 0 && requested.settings.frameGeneration === 'harmonyGpu') {
+@@ -74,11 +79,14 @@
+ 
+   static present(toplevelId: number): boolean {
+     if (!GameModeService.owner?.enabled || toplevelId <= 0) return false;
+-    return testNapi.presentGameToplevel(toplevelId);
++    const shown = testNapi.presentGameToplevel(toplevelId);
++    if (shown) GalDeckScreen.select(toplevelId);
++    return shown;
+   }
+ 
+   static presentDesktop(): boolean {
+     if (!GameModeService.owner?.enabled) return false;
++    GalDeckScreen.select(0);
+     return testNapi.presentGameToplevel(0);
+   }
+ 
+@@ -136,5 +144,6 @@
+     testNapi.configureGamePresentation(enabled, value?.settings.scaling ?? 'linear', value?.settings.frameLimit ?? 0, value?.settings.sharpness ?? 10,
+       value?.settings.frameGeneration ?? 'off');
+     AppStorage.setOrCreate<boolean>('vpp.game.session', enabled);
++    if (!enabled) GalDeckScreen.select(0);
+   }
+ }
+--- a/entry/src/main/ets/service/LogService.ets
++++ b/entry/src/main/ets/service/LogService.ets
+@@ -45,11 +45,13 @@
+ 
+ export class hilog {
+   static debug(domain: number, tag: string, format: string, ...args: (Object | undefined)[]): void {
++    if (tag === 'CLICK-PIPE' || tag === 'KBD-PIPE') return;
+     hilogReal.debug(domain, tag, format, ...args);
+     AppLog.write('D', tag, format, args);
+   }
+ 
+   static info(domain: number, tag: string, format: string, ...args: (Object | undefined)[]): void {
++    if (tag === 'CLICK-PIPE' || tag === 'KBD-PIPE') return;
+     hilogReal.info(domain, tag, format, ...args);
+     AppLog.write('I', tag, format, args);
+   }
+--- a/entry/src/main/ets/service/WineWindowManager.ets
++++ b/entry/src/main/ets/service/WineWindowManager.ets
+@@ -1,4 +1,5 @@
+-import { DEFAULT_WINE_DPI, resolveOutputScale, resolveWineDpi } from '../model/DisplayScalePolicy';
++import { GalDeckScreen } from './GalDeckScreen';
++import { DEFAULT_WINE_DPI, resolveWineDpi } from '../model/DisplayScalePolicy';
+ import { InputRouter } from './InputRouter';
+ import { common, StartOptions, Want } from '@kit.AbilityKit';
+ import { BusinessError } from '@kit.BasicServicesKit';
+@@ -64,6 +65,9 @@
+   // Ability has rotated. Re-reading that portrait display must not overwrite
+   // the landscape output used by Explorer's fixed-resolution /desktop shell.
+   private outputHostWidth: number = 0;
++  private configuredRoot: number = 0;
++  private configuredWidth: number = 0;
++  private configuredHeight: number = 0;
+   private outputHostHeight: number = 0;
+   private wineDisplayWindow: window.Window | null = null;
+   private outputHostDisplayId: number = -1;
+@@ -327,6 +331,7 @@
+     this.deferredRaiseTimers.clear();
+     this.loadedWindows.clear();
+     this.fullscreenWindows.clear();
++    this.configuredRoot = 0;
+     this.pendingRaises.clear();
+     this.modalToplevelIds.clear();
+     testNapi.setDesktopMode(this.isDesktopMode);
+@@ -358,7 +363,7 @@
+         this.outputHostWidth > 0 && this.outputHostHeight > 0;
+       const width = hasDesktopGeometry ? this.outputHostWidth : current.width;
+       const height = hasDesktopGeometry ? this.outputHostHeight : current.height;
+-      const geometry = resolveOutputScale(outputScale, width, height, current.densityPixels);
++      const geometry = GalDeckScreen.output(outputScale, width, height, current.densityPixels);
+       const settings = AppSettingsStore.getInstance();
+       const floating = this.isDesktopMode && settings.getGlobalSettings().desktopWindowMode === DesktopWindowMode.FLOATING;
+       const compactDesktop = !settings.usesManagedWineWindows() && !floating;
+@@ -456,7 +461,7 @@
+       }
+       const currentDisplay = managedDisplay ?? this.getWineLaunchDisplay();
+       this.displayScale = Math.max(0.1, currentDisplay.densityPixels);
+-      const geometry = resolveOutputScale(this.outputScalePercent, widthPx, heightPx, this.displayScale);
++      const geometry = GalDeckScreen.output(this.outputScalePercent, widthPx, heightPx, this.displayScale);
+       const effectiveScale = geometry.scale;
+       this.scaleBoost = geometry.boost;
+       const outW = geometry.width;
+@@ -478,7 +483,15 @@
+       if (this.presentationMode === WinePresentationMode.DESKTOP && this.desktopRootId > 0 &&
+         (managedDisplay !== undefined || !AppSettingsStore.getInstance().usesManagedWineWindows()) &&
+         this.shouldNotifyDesktopToplevelResize(forceToplevelResize)) {
+-        testNapi.notifyToplevelResize(this.desktopRootId, outW, outH);
++        // Rotation emits intermediate sizes and two delayed identical samples.
++        // Configuring a stable Wine root again can restart video composition.
++        if (forceToplevelResize || this.configuredRoot !== this.desktopRootId ||
++            this.configuredWidth !== outW || this.configuredHeight !== outH) {
++          testNapi.notifyToplevelResize(this.desktopRootId, outW, outH);
++          this.configuredRoot = this.desktopRootId;
++          this.configuredWidth = outW;
++          this.configuredHeight = outH;
++        }
+       }
+       hilog.info(DOMAIN, TAG,
+         '[MW] host size=%{public}dx%{public}d output=%{public}dx%{public}d scale=%{public}s',
+@@ -1041,6 +1054,7 @@
+ 
+   // -- toplevel 事件分发 --
+   private onToplevelEvent(id: number, event: string, data: string): void {
++    GalDeckScreen.onWindow(id, event, data);
+     HostWindowTasks.getInstance().onEvent(id, event, data);
+     if (event === 'minimized') InputDispatcher.getInstance().releaseAll('window-minimized');
+     hilog.info(DOMAIN, TAG, '[MW] onToplevelEvent #%{public}d event=%{public}s hasWindow=%{public}s',
+@@ -2190,6 +2204,11 @@
+   /** 与 native 启动路径相同的 Wine 逻辑尺寸，用于重建 explorer desktop shell。 */
+   getDesktopShellArgument(): string {
+     try {
++      // Use the accepted landscape geometry, not a transient portrait display.
++      if (GalDeckScreen.supported() && AppStorage.get<boolean>('vpp.game.session')) {
++        const canvas = GalDeckScreen.output(this.outputScalePercent, 1280, 720, this.displayScale);
++        return '/desktop=shell,' + canvas.width + 'x' + canvas.height;
++      }
+       const currentDisplay = display.getDefaultDisplaySync();
+       const effectiveScale = this.displayScale * this.scaleBoost;
+       const width = Math.max(1, Math.round(currentDisplay.width / effectiveScale));

@@ -34,6 +34,14 @@ proguard/
 !app/src/test/resources/html5-saves/**/*leveldb/*.log
 
 # Built application files
+*.hap
+*.p12
+*.p7b
+*.cer
+**/.ohos/
+**/.hvigor/
+**/oh_modules/
+/harmonyos/generated/
 *.apk
 *.ap_
 

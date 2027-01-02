@@ -1,13 +1,21 @@
-# GalDeck Android (`v0.x` Experimental)
+# GalDeck · HarmonyOS
 
-> **Steam Galgame / 视觉小说 Android 本地 Wine 容器客户端** — 采用「仿 DroidDeck Steam 掌机体验 + 成熟 Android Proton-Wine / Box64 / FEX 容器内核」路线，直接运行 Steam 正版直下的未修改 Windows Galgame 本体并支持 **Steam Cloud（UFS）双向云存档**。
+[![Build GalDeck HarmonyOS HAP](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-hap-release.yml/badge.svg)](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-hap-release.yml)
 
-[![Build & Release APK](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-apk-release.yml/badge.svg)](https://github.com/drdevil019/GalDeck-Android/actions/workflows/build-apk-release.yml)
-![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(ARM64)-3DDC84)
-![Runtime](https://img.shields.io/badge/Runtime-Proton--Wine%20%7C%20WoW64%20%7C%20Box64%20%7C%20FEX-FF6B9E)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue)
+**0.4.0 手机预览版**面向 HarmonyOS 6.1（API 23）及以上 ARM64 设备。新版本使用鸿蒙原生 ArkTS 界面和 ARM64 Wine / FEX 运行环境，发布任务只生成 HAP。Android 0.3.x 源码和历史发布保留。
+
+- 游戏默认横屏铺满，隐藏虚拟手柄与控制栏。点按推进、长按右键、双指滚动。屏幕比例不同时画面会拉伸，可在单个游戏中关闭“游戏全屏”。
+- 默认以 1280×720 合成游戏画面。复用 GalDeck 的图标、主题与 Steam 作品目录，运行时基于 [VintagePomeloPro rc-2.2.7](https://github.com/yifengling0/VintagePomeloPro/releases/tag/rc-2.2.7) 和 WineHua。
+- **真机安装需要签名。** Actions 生成的未签名包需要匹配 com.galdeck.harmony 的调试 Profile 和 JIT 权限。Windows Steam 需单独导入。Android 的登录、存档和设置不会自动迁移。
+
+请先阅读 [构建、签名、操作和真机验收](harmonyos/README.md)。本版本尚待真机验证。
 
 ---
+
+<details>
+<summary>查看 Android 0.3.x 历史设计与兼容性资料</summary>
+
+以下内容只适用于历史 Android 版本。
 
 ## 一、为什么选择 Wine 容器路线（而不是手机端逐个重写 Galgame 引擎）？
 
@@ -45,17 +53,10 @@
 
 ---
 
-## 四、下载安装与真机验证
-
-1. 前往本仓库 **[Releases](https://github.com/drdevil019/GalDeck-Android/releases)** 下载最新 `v0.x` 的 **`GalDeck-Android-v0.x.x.apk`** 直接安装到 Android 手机（ARM64，Android 8.0+，独立包名 `com.galdeck.android`）。
-2. 首次打开登录你的 Steam 账号（支持扫码 / 账密 + Steam Guard），允许应用按需拉取 Proton-Wine / Box64 / FEX 容器基础镜像。
-3. 详细的两阶段验证清单见 [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md)，华为芯片调优见 [docs/HUAWEI_GPU_TUNING.md](docs/HUAWEI_GPU_TUNING.md)。
-4. 阶段二（面向 **Mate 80 Pro Max + MatePad Pro 2025** 的纯血鸿蒙 NEXT `VintagePomeloPro` / `WineHua` `.hap` 扩展方案与预配置脚本）见 [docs/HARMONYOS_ROADMAP.md](docs/HARMONYOS_ROADMAP.md) 与 [harmonyos/](harmonyos/)。
-
----
-
 ## 五、开源协议与上游致谢
 
 - 本项目遵循 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 开源发布。
 - 本项目的 Android Bionic Proton-Wine / Box64 / FEX-Emu / XServer / JavaSteam 底层容器框架基于优秀的开源项目 **[utkarshdalal/GameNative](https://github.com/utkarshdalal/GameNative)**（GPL-3.0）及 **[brunodev85/winlator](https://github.com/brunodev85/winlator)** / **Wine** / **Box64** / **FEX-Emu** 构建，完整第三方开源声明见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)。
 - 本项目仅提供兼容运行容器与正版 Steam 账号接入工具，不包含或分发任何游戏资源文件或破解补丁。
+
+</details>

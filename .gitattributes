@@ -2,3 +2,5 @@
 # CURRENT/LOG look like text to git but leveldb requires them unmodified; EOL
 # normalization on some CI checkouts corrupts them. force binary, never normalize.
 app/src/test/resources/html5-saves/** -text
+harmonyos/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
+harmonyos/**/*.ets text eol=lf
