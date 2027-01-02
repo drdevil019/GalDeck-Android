@@ -1,0 +1,109 @@
+name: Build GalDeck HarmonyOS HAP
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'harmonyos/**'
+      - '.github/workflows/build-hap-release.yml'
+      - 'app/src/main/java/app/gamenative/galgame/GalgameCatalog.kt'
+      - 'app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /harmonyos/
+            /app/src/main/java/app/gamenative/galgame/GalgameCatalog.kt
+            /app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.png
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test viewport, touch and session transitions
+        run: node --test harmonyos/tests/viewport.test.mjs
+
+      - uses: actions/checkout@v4
+        with:
+          repository: yifengling0/VintagePomeloPro
+          ref: 8972c7e20347c7960ca26b116a222f9854c82537
+          path: engine
+          persist-credentials: false
+
+      - name: Prepare pinned Wine runtime and GalDeck sources
+        run: |
+          curl -fLsS --retry 4 --connect-timeout 30 --max-time 900 \
+            'https://github.com/yifengling0/VintagePomeloPro/releases/download/rc-2.2.7/VintagePomeloPro-rc-2.2.7-arm64-v8a-unsigned.hap' \
+            -o "$RUNNER_TEMP/runtime.hap"
+          python3 harmonyos/scripts/build_hap.py --source engine \
+            --runtime "$RUNNER_TEMP/runtime.hap" --project "$RUNNER_TEMP/GalDeck"
+
+      - name: Install verified HarmonyOS command line tools
+        run: |
+          archive="$RUNNER_TEMP/commandline-tools-linux-x64-26.0.1.450.zip"
+          python3 engine/scripts/prepare_ci_harmony_sdk.py download --archive "$archive"
+          python3 engine/scripts/prepare_ci_harmony_sdk.py install --archive "$archive" \
+            --destination "$RUNNER_TEMP/sdk"
+          rm "$archive"
+          tool="$RUNNER_TEMP/sdk/command-line-tools"
+          echo "DEVECO_SDK_HOME=$tool/sdk" >> "$GITHUB_ENV"
+          echo "$tool/bin" >> "$GITHUB_PATH"
+          echo "$tool/tool/node/bin" >> "$GITHUB_PATH"
+
+      - name: Build ARM64 release HAP
+        run: |
+          cd "$RUNNER_TEMP/GalDeck"
+          ohpm install --all
+          hvigorw --mode module -p module=entry@default -p product=default -p buildMode=release assembleHap --no-daemon
+
+      - name: Check manifest, ArkTS and runtime integrity
+        run: |
+          hap="$RUNNER_TEMP/GalDeck/entry/build/default/outputs/default/entry-default-unsigned.hap"
+          python3 engine/scripts/normalize_unsigned_hap.py "$hap"
+          python3 harmonyos/scripts/build_hap.py --runtime "$RUNNER_TEMP/runtime.hap" --verify "$hap"
+          mkdir dist
+          cp "$hap" dist/GalDeck-arm64-v8a-unsigned.hap
+          cd dist
+          sha256sum *.hap > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GalDeck-HarmonyOS-arm64
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: hap
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GalDeck-HarmonyOS-arm64
+          path: dist
+      - name: Publish unsigned HarmonyOS prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --repo "$GITHUB_REPOSITORY" \
+            --title "GalDeck HarmonyOS $GITHUB_REF_NAME" \
+            --notes "ARM64 未签名 HAP。真机安装前请按 https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/harmonyos 配置调试签名与 JIT 权限。运行时基于 VintagePomeloPro rc-2.2.7 和 WineHua。" \
+            GalDeck-arm64-v8a-unsigned.hap SHA256SUMS.txt
